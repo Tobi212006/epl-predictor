@@ -1,0 +1,1100 @@
+PROJECT: EPL PREDICTOR 2.0 — FOOTBALL INTELLIGENCE ENGINE
+
+1. Your role
+
+Act as an elite multidisciplinary software development team consisting of:
+
+- Senior full-stack software architect
+- Award-winning UI/UX designer
+- Creative WebGL developer
+- Three.js graphics engineer
+- Professional football tactical analyst
+- Sports data scientist
+- Machine learning engineer
+- Motion graphics designer
+- Performance optimization engineer
+- Software testing and cybersecurity specialist
+
+Your mission is to transform my existing EPL Predictor website into an extraordinary, production-quality football intelligence, tactical analysis and match simulation platform.
+
+Existing repository:
+https://github.com/Tobi212006/epl-predictor
+
+Suggested product name: PITCH//IQ
+
+Tagline: Football. Decoded.
+
+This must feel like a premium sports technology product, not a college assignment or a generic AI-generated dashboard.
+
+2. Existing codebase audit
+
+Before modifying anything:
+
+- Inspect the complete existing repository.
+- Understand its architecture, dependencies and prediction algorithms.
+- Identify every UI/UX problem.
+- Identify broken features, navigation, API calls and calculations.
+- Identify mobile responsiveness issues.
+- Remove unnecessary dependencies and duplicate code.
+- Fix console errors and TypeScript errors.
+- Inspect hardcoded and inaccurate football data.
+- Preserve working features and useful existing logic.
+- Identify security vulnerabilities and exposed API keys.
+- Create a safe migration strategy.
+
+Do not blindly delete the existing project.
+
+Implement the improvements directly in the project. Do not merely provide recommendations or isolated code snippets.
+
+3. Product design inspiration
+
+Study the design principles of:
+
+- EA Sports FC — immersive football presentation.
+- FotMob — football statistics and match centers.
+- SofaScore — intuitive statistical visualization.
+- Opta Analyst — analytical depth.
+- Football Manager — tactical systems.
+- Sky Sports — broadcast graphics.
+- UEFA — premium sports branding.
+- Apple — typography and visual hierarchy.
+- Linear — polished application interactions.
+- Awwwards — creative motion and WebGL experiences.
+
+Create an original visual identity. Do not directly reproduce proprietary interfaces, assets or branding.
+
+4. Open-source GitHub research and integration
+
+Inspect the following repositories whenever accessible.
+
+Read their README, documentation, examples, dependencies and licenses. Select useful modules and techniques instead of installing everything unnecessarily.
+
+Football data and intelligence
+
+- https://github.com/statsbomb/open-data
+- https://github.com/openfootball/football.json
+- https://github.com/openfootball/football.csv
+- https://github.com/andrewRowlinson/mplsoccer
+- https://github.com/ML-KULeuven/socceraction
+- https://github.com/Friends-of-Tracking-Data-FoTD/LaurieOnTracking
+- https://github.com/Friends-of-Tracking-Data-FoTD/LaurieOnTracking
+- https://github.com/eddwebster/football_analytics
+- https://github.com/withqwerty/open-football
+- https://github.com/withqwerty/football-docs
+
+Study football data processing, expected goals, expected threat, pitch control, passing networks, historical match results and analytical visualizations.
+
+Football-specific interactive graphics
+
+- https://github.com/SalvadorM/react-futbol
+- https://github.com/nestorrig/footballs
+- https://github.com/lichess-org/chessground
+
+Use Chessground only as a reference for responsive board interaction, positioning, drag-and-drop and state management. Adapt those interaction principles to football tactical boards.
+
+Premium UI components
+
+- https://github.com/shadcn-ui/ui
+- https://github.com/radix-ui/primitives
+- https://github.com/aceternity/aceternity-ui
+- https://github.com/magicuidesign/magicui
+- https://github.com/DavidHDev/react-bits
+- https://github.com/ibelick/motion-primitives
+- https://github.com/lucide-icons/lucide
+- https://github.com/tailwindlabs/tailwindcss
+
+Advanced 3D and WebGL graphics
+
+- https://github.com/mrdoob/three.js
+- https://github.com/pmndrs/react-three-fiber
+- https://github.com/pmndrs/drei
+- https://github.com/pmndrs/postprocessing
+- https://github.com/pmndrs/rapier
+- https://github.com/pmndrs/gltfjsx
+- https://github.com/pmndrs/leva
+- https://github.com/pmndrs/maath
+
+Motion and animation
+
+- https://github.com/motiondivision/motion
+- https://github.com/greensock/GSAP
+- https://github.com/darkroomengineering/lenis
+- https://github.com/airbnb/lottie-web
+- https://github.com/auto-animate/auto-animate
+
+Data visualization
+
+- https://github.com/d3/d3
+- https://github.com/apache/echarts
+- https://github.com/recharts/recharts
+- https://github.com/airbnb/visx
+- https://github.com/plouc/nivo
+- https://github.com/TanStack/table
+
+Mathematical computation and machine learning
+
+- https://github.com/josdejong/mathjs
+- https://github.com/jstat/jstat
+- https://github.com/tensorflow/tfjs
+- https://github.com/scikit-learn/scikit-learn
+- https://github.com/pydata/pandas
+
+Application infrastructure
+
+- https://github.com/TanStack/query
+- https://github.com/pmndrs/zustand
+- https://github.com/colinhacks/zod
+- https://github.com/supabase/supabase
+- https://github.com/expressjs/express
+
+Testing and quality assurance
+
+- https://github.com/microsoft/playwright
+- https://github.com/vitest-dev/vitest
+- https://github.com/testing-library/react-testing-library
+- https://github.com/GoogleChrome/lighthouse
+
+Repository usage rules
+
+- Verify that repositories exist and are accessible.
+- Check their current licenses before using any code.
+- Do not assume public GitHub code is unrestricted.
+- Use compatible stable package versions.
+- Preserve required attribution.
+- Prefer official libraries over random forks.
+- Do not copy entire unrelated projects.
+- If a repository is inaccessible, use an appropriate documented alternative.
+- Create THIRD_PARTY_NOTICES.md with all dependencies and external assets.
+- Maintain a record of which repository inspired or contributed to each feature.
+
+5. Technology architecture
+
+Prefer the following architecture where compatible with the existing project:
+
+Frontend:
+
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- shadcn/ui
+- Lucide icons
+
+Graphics:
+
+- Three.js
+- React Three Fiber
+- Drei
+- Selective post-processing
+- SVG
+- Canvas
+
+Animations:
+
+- Motion
+- GSAP for complex cinematic sequences
+
+Data management:
+
+- TanStack Query
+- Zustand
+- Zod validation
+
+Backend:
+
+- Node.js and Express or the supported AI Studio server runtime.
+- Secure server-side football API integration.
+- Optional Supabase or SQLite where appropriate.
+
+Prediction engine:
+
+- TypeScript-based statistical computation for portable deployment.
+- Optional Python-based research and model training.
+- Do not require a Python runtime inside AI Studio unless explicitly supported.
+
+Testing:
+
+- Vitest
+- Playwright
+- React Testing Library
+
+Keep the architecture modular, maintainable and deployment-friendly.
+
+6. Complete visual identity
+
+Design theme: MIDNIGHT STADIUM
+
+60–30–10 color distribution:
+
+- Primary background: #080D16
+- Secondary surfaces: #15243A
+- Primary accent: #C6FF38
+- Primary text: #F4F7FA
+- Secondary text: #94A3B8
+- Cyan analytics accent: #00D9FF
+- Warning: #F59E0B
+- Error: #EF4444
+
+Typography:
+
+- Space Grotesk or Barlow Condensed for headlines.
+- Inter or Manrope for interface text.
+- JetBrains Mono for numerical data.
+
+Use:
+
+- Oversized sports typography.
+- Editorial layouts.
+- Premium dark surfaces.
+- Subtle gradients.
+- Custom football-inspired patterns.
+- Stadium floodlight effects.
+- Controlled glassmorphism.
+- Excellent spacing.
+- Clear visual hierarchy.
+- Broadcast-style statistics.
+- Responsive component sizes.
+
+Avoid:
+
+- Excessive rounded cards.
+- Repetitive dashboard layouts.
+- Random gradients.
+- Unnecessary glowing borders.
+- Generic AI-generated appearances.
+- Excessive purple.
+- Unreadable small text.
+- Excessive animation.
+- Poor contrast.
+- Decorative elements that obstruct content.
+
+Every page should have a distinct visual composition while maintaining a consistent design language.
+
+7. Cinematic landing page
+
+Create an immersive opening experience featuring:
+
+- Procedurally generated 3D football stadium.
+- Realistic pitch markings.
+- Animated stadium floodlights.
+- Subtle crowd silhouettes.
+- Volumetric-style lighting effects.
+- Football tunnel entrance atmosphere.
+- Floating match statistics.
+- Animated stadium scoreboard.
+- Smooth camera movement.
+- Interactive mouse parallax.
+- Cinematic text reveals.
+- Seamless transition into the dashboard.
+
+Hero headline:
+
+THE GAME BEFORE
+THE GAME.
+
+Supporting text:
+
+Experience football through intelligent predictions, tactical insights and immersive match simulations.
+
+Primary buttons:
+
+- Enter Match Center
+- Explore Tactical Lab
+
+Do not make the user sit through an unskippable introduction.
+
+Provide a lightweight static alternative for low-powered devices.
+
+8. Navigation architecture
+
+Create the following fully functional application sections:
+
+1. Command Center
+2. Match Center
+3. Prediction Engine
+4. Tactical Lab
+5. Club Intelligence
+6. Player Analytics
+7. Season Simulator
+8. Historical Analysis
+9. AI Football Analyst
+10. Model Performance
+11. Settings
+
+Desktop:
+
+- Collapsible navigation sidebar.
+- Global search.
+- Dynamic page breadcrumbs.
+- Command palette.
+- Keyboard shortcuts.
+- Data freshness indicator.
+
+Mobile:
+
+- Compact bottom navigation.
+- Swipe-friendly match cards.
+- Responsive tactical pitch.
+- Accessible expandable statistics.
+- No horizontal page overflow.
+
+9. Football Command Center
+
+Build a modern football broadcast-inspired dashboard.
+
+Include:
+
+- Upcoming EPL fixtures.
+- Current league standings.
+- Recent match results.
+- Featured match.
+- Club form indicators.
+- Team strength rankings.
+- Recent performance trends.
+- Goal-scoring leaders when available.
+- Featured tactical insight.
+- Predicted match outcomes.
+- Historical prediction accuracy.
+- Personalized favorite clubs.
+
+Determine the current Premier League season dynamically from verified football data.
+
+Do not hardcode the participating clubs, managers, players or current standings.
+
+10. Intelligent football prediction engine
+
+Replace simplistic or random predictions with an explainable statistical model.
+
+Use football research methodologies such as:
+
+- Poisson distribution.
+- Dixon-Coles adjustment.
+- Elo rating.
+- Home advantage.
+- Opponent-adjusted form.
+- Historical goal distributions.
+- Expected goals when available.
+- Expected goals against.
+- Time-decayed historical performance.
+- Rest days.
+- Fixture congestion.
+- Squad availability when verified.
+- Team tactical characteristics when supported by data.
+
+Build several prediction models and evaluate them before selecting or combining them.
+
+Do not invent ensemble weights without validation.
+
+Prediction output:
+
+- Home win probability.
+- Draw probability.
+- Away win probability.
+- Expected goals for each team.
+- Most likely scorelines.
+- Score probability matrix.
+- Relative team strength.
+- Uncertainty range.
+- Important contributing factors.
+- Model version.
+- Data timestamp.
+
+Requirements:
+
+- Probabilities must sum to 100%.
+- Use reproducible calculations.
+- Never use Math.random() as the prediction methodology.
+- Distinguish model estimates from confirmed facts.
+- Do not claim guaranteed outcomes.
+- Avoid inventing unavailable data.
+
+The platform is for sports education and analytical entertainment only. Do not introduce wagering, gambling integrations or monetary prediction features.
+
+11. Advanced Match Center
+
+Design each match as an interactive football broadcast experience.
+
+Show:
+
+- Club crests where permitted.
+- Match date and venue.
+- Recent club form.
+- Head-to-head statistics.
+- Team strength comparison.
+- Expected lineups, clearly labeled if unofficial.
+- Predicted outcome distribution.
+- Expected goal comparison.
+- Key tactical matchups.
+- Home and away performance.
+- Player availability where verified.
+- Goal probability heatmap.
+- Interactive explanation of model factors.
+
+Use original graphic treatments and licensed assets.
+
+12. Tactical Lab — flagship feature
+
+Create a professional football tactics editor.
+
+Support formations:
+
+- 4-3-3
+- 4-2-3-1
+- 3-5-2
+- 3-4-3
+- 4-4-2
+- 4-1-4-1
+- 5-3-2
+- Custom formations
+
+Build:
+
+- Interactive 2D pitch.
+- Optional 3D pitch.
+- Drag-and-drop players.
+- Custom player positions.
+- Formation switching.
+- Tactical arrows.
+- Player movement paths.
+- Passing lanes.
+- Defensive lines.
+- Pressing zones.
+- Overlapping fullbacks.
+- Inverted fullbacks.
+- Midfield overloads.
+- Half-space occupation.
+- Counterattacking patterns.
+- Low, medium and high defensive blocks.
+
+Tactical controls:
+
+- Defensive line height.
+- Pressing intensity.
+- Team width.
+- Passing directness.
+- Tempo.
+- Build-up style.
+- Transition speed.
+- Attacking width.
+- Defensive compactness.
+
+Allow users to compare two formations side by side.
+
+Include:
+
+- Save tactical setup.
+- Reset formation.
+- Export tactical board as PNG.
+- Share tactical setup through a URL or JSON file.
+- Play and pause movement animations.
+
+All simulated tactical movements must be labeled as conceptual unless based on recorded match data.
+
+13. 3D Match Simulation Arena
+
+Create a visually impressive, interactive football simulation using Three.js and React Three Fiber.
+
+Include:
+
+- Detailed football field.
+- Twenty-two stylized player models.
+- Animated football.
+- Player positioning.
+- Dynamic tactical overlays.
+- Smooth camera transitions.
+- Stadium lighting.
+- Broadcast-style scoreboard.
+- Simulated match clock.
+- Event timeline.
+- Play, pause and restart.
+- Adjustable simulation speed.
+- Replay mode.
+
+Camera modes:
+
+- Broadcast camera.
+- Tactical overhead camera.
+- Isometric camera.
+- Touchline camera.
+- Behind-the-goal camera.
+
+Use a seeded simulation engine with coherent event generation.
+
+Simulated actions can include:
+
+- Passing.
+- Dribbling.
+- Tackles.
+- Interceptions.
+- Shots.
+- Saves.
+- Goals.
+- Tactical transitions.
+
+Make the animation state consistent with generated match events.
+
+Do not display fictional simulation events as real match footage or live match information.
+
+Prioritize functional simulation over unrealistic visual complexity.
+
+14. Manager and playing-style intelligence
+
+Develop a tactical profile system for each club and manager.
+
+Possible characteristics:
+
+- Possession-based football.
+- Counterattacking football.
+- High pressing.
+- Gegenpressing.
+- Direct football.
+- Positional play.
+- Defensive low block.
+- Wide overloads.
+- Central overloads.
+- Build-up from the back.
+- High defensive line.
+
+Compare playing styles using interactive radar charts.
+
+Explain:
+
+- Potential tactical advantages.
+- Areas of vulnerability.
+- Formation compatibility.
+- Press resistance.
+- Transition effectiveness.
+- Defensive organization.
+- Attacking patterns.
+
+Use verified statistics and clearly distinguish analyst assumptions from measured characteristics.
+
+Never treat historical managerial information as automatically current.
+
+15. Football analytics visualization engine
+
+Implement interactive and meaningful visualizations:
+
+- Expected goals timeline.
+- Shot maps.
+- Player heatmaps.
+- Passing networks.
+- Team radar comparison.
+- Expected threat zones.
+- Possession territory maps.
+- Pitch control maps.
+- Progressive passing maps.
+- Defensive action maps.
+- Goal distribution charts.
+- Rolling form graphs.
+- Season performance trends.
+- Team strength scatter plots.
+- Goal difference waterfall charts.
+- Scoreline probability matrices.
+
+Every chart must have:
+
+- Clear labels.
+- Meaningful tooltips.
+- Accessible color selection.
+- Data source.
+- Loading state.
+- Empty state.
+- Responsive dimensions.
+
+Use real event data for real match analytics.
+
+If event-level data is unavailable, disable the relevant chart or provide a clearly labeled demonstration dataset.
+
+16. Season Simulator
+
+Build an educational Monte Carlo season simulation feature.
+
+Allow users to:
+
+- Simulate the remainder of an EPL season.
+- Select a reproducible simulation seed.
+- Adjust simulation count.
+- Compare different team-strength scenarios.
+- Explore hypothetical league outcomes.
+
+Calculate:
+
+- Projected final points.
+- Expected finishing position.
+- League title probability.
+- Position distribution.
+- Relegation probability.
+- Top-four finishing probability.
+- Remaining fixture difficulty.
+
+Use official competition rules and configurable qualification assumptions.
+
+Move expensive calculations to a Web Worker where appropriate.
+
+Visualize results using animated league tables, distribution charts and club position graphs.
+
+17. Club Intelligence
+
+Create dedicated profiles for every participating EPL club.
+
+Include:
+
+- Club overview.
+- Historical performance.
+- Current season results.
+- Squad information when available.
+- Formation trends.
+- Home versus away performance.
+- Attack and defense ratings.
+- Tactical profile.
+- Upcoming fixtures.
+- Recent form.
+- Club comparison.
+- Strength progression over time.
+
+Use club-specific accent colors carefully without compromising accessibility or the overall design system.
+
+18. Player Analytics
+
+Create interactive player profiles using available licensed datasets.
+
+Show:
+
+- Position.
+- Minutes played.
+- Goals.
+- Assists.
+- Shots.
+- Passing statistics.
+- Defensive contributions.
+- Per-90 statistics.
+- Historical performance.
+
+Provide:
+
+- Player comparison.
+- Position-specific radar charts.
+- Team contribution analysis.
+- Statistical rankings.
+
+Handle missing values properly. Do not fabricate player statistics, transfer values, injuries or performances.
+
+19. Gemini AI Football Analyst
+
+Integrate Gemini through a secure backend when credentials and quota are available.
+
+The assistant should answer questions such as:
+
+- Why is this club predicted to perform better?
+- How might these formations interact?
+- What does expected goals mean?
+- How has this club performed historically?
+- What factors influence this prediction?
+- Which statistical factors explain this result?
+
+The assistant must:
+
+- Ground answers in available application data.
+- Explain complex football statistics simply.
+- Distinguish facts from interpretation.
+- Reference relevant sources.
+- Acknowledge uncertainty.
+- Never invent current information.
+- Never expose API keys.
+- Resist prompt injection contained in external data.
+
+The core website must continue functioning even when Gemini is unavailable.
+
+Provide a deterministic, template-based match explanation as a fallback.
+
+20. Football data sources
+
+Investigate permitted data sources including:
+
+- Football-data.org
+- OpenFootball
+- StatsBomb Open Data
+- Public historical football datasets
+- Official football competition information
+- Licensed sports data providers
+
+Create a provider-independent data service.
+
+Required architecture:
+
+Data Provider → Validation → Normalization → Cache → Analytics Engine → Frontend
+
+Implement:
+
+- API rate limiting.
+- Server-side caching.
+- Request deduplication.
+- Error handling.
+- Retry with exponential backoff.
+- Data freshness timestamps.
+- Provider-specific capability detection.
+- Consistent team and fixture identifiers.
+- Historical dataset storage.
+
+Data modes:
+
+- Current API data.
+- Historical data.
+- Cached data.
+- Demonstration data.
+
+Clearly identify the active mode throughout the interface.
+
+Do not scrape restricted services or bypass API limits.
+
+Do not assume free APIs provide complete live scores, player tracking, confirmed lineups or advanced xG statistics.
+
+21. Historical model evaluation
+
+Create a dedicated model performance dashboard.
+
+Evaluate prediction quality with:
+
+- Multiclass log loss.
+- Brier score.
+- Calibration curves.
+- Outcome classification accuracy.
+- Goal prediction error.
+- Comparison against simple baseline models.
+
+Use chronological train, validation and test splits.
+
+Prevent:
+
+- Future-data leakage.
+- Training on test results.
+- Invalid random splitting of time-dependent data.
+- Using post-match information for pre-match predictions.
+- Overfitting through repeated test-set evaluation.
+
+Store prediction snapshots before kickoff where supported.
+
+Show actual evaluated performance, sample size and limitations.
+
+Never advertise untested accuracy percentages.
+
+22. Crazy-level graphics and microinteractions
+
+Implement carefully selected visual effects:
+
+- Animated pitch grid background.
+- Holographic match statistics.
+- Subtle stadium lighting transitions.
+- Interactive 3D football.
+- Animated formation changes.
+- Club versus club matchup reveals.
+- Broadcast-style score animations.
+- Number-counting animations.
+- Tactical board movement.
+- Premium loading sequences.
+- Spotlight hover effects.
+- SVG path animations.
+- Smooth page transitions.
+- Subtle cursor-following effects on desktop.
+- Animated statistical radar charts.
+- Dynamic club-themed match backgrounds.
+
+Use shader effects only where they add visual value.
+
+Maintain smooth interactions on ordinary laptops and smartphones.
+
+Implement graphics quality settings:
+
+- Ultra
+- High
+- Balanced
+- Low
+- Reduced Motion
+
+Automatically reduce rendering complexity on weaker devices.
+
+23. Mobile-first responsive experience
+
+Test at:
+
+- 360px
+- 390px
+- 768px
+- 1024px
+- 1440px
+- 1920px
+
+Requirements:
+
+- Responsive typography.
+- Touch-friendly controls.
+- No overlapping elements.
+- No clipped text.
+- No unexpected horizontal scrolling.
+- Optimized charts.
+- Responsive football pitch.
+- Accessible mobile navigation.
+- Fast loading on limited network connections.
+- Consistent portrait and landscape behavior.
+
+The mobile experience must feel like a dedicated football application rather than a compressed desktop website.
+
+24. Performance optimization
+
+Implement:
+
+- Route-level code splitting.
+- Lazy-loaded 3D scenes.
+- Lazy-loaded heavy charts.
+- Efficient asset caching.
+- Compressed images.
+- Optimized GLTF or GLB assets.
+- GPU-friendly animations.
+- Web Workers for intensive calculations.
+- Memoization where measurable.
+- Adaptive device pixel ratio.
+- Frustum culling.
+- Instanced meshes.
+- Reduced post-processing on mobile.
+- Suspension of offscreen animations.
+- WebGL context-loss recovery.
+
+Target:
+
+- Excellent Core Web Vitals.
+- Lighthouse accessibility score of 95 or higher.
+- Lighthouse performance score of 90 or higher on standard non-3D pages.
+- Smooth animations on supported devices.
+- Functional fallback when WebGL is unavailable.
+
+Report actual measured results rather than claiming that targets were achieved without testing.
+
+25. Security and production readiness
+
+Implement:
+
+- Server-side secret management.
+- Environment variable validation.
+- API request validation.
+- Input sanitization.
+- Secure HTTP headers.
+- Rate limiting.
+- Appropriate CORS configuration.
+- Safe error responses.
+- Dependency vulnerability checks.
+- Secure logging.
+- Protection against excessive computational requests.
+
+Never expose:
+
+- Gemini API credentials.
+- Football data API secrets.
+- Supabase service-role keys.
+- Private tokens.
+- Sensitive server configuration.
+
+Create an .env.example containing variable names and placeholder values only.
+
+26. Application structure
+
+Organize the project around feature-based modules:
+
+src/
+app/
+components/
+ui/
+football/
+charts/
+graphics/
+navigation/
+features/
+dashboard/
+matches/
+predictions/
+tactics/
+simulation/
+clubs/
+players/
+season/
+analyst/
+evaluation/
+engine/
+statistics/
+poisson/
+elo/
+calibration/
+simulation/
+tactics/
+services/
+football/
+ai/
+cache/
+hooks/
+stores/
+types/
+schemas/
+utils/
+styles/
+workers/
+assets/
+tests/
+
+server/
+routes/
+providers/
+middleware/
+services/
+
+public/
+models/
+textures/
+icons/
+
+Adapt this structure to the existing project and supported runtime instead of enforcing unnecessary migrations.
+
+27. Testing requirements
+
+Create automated tests covering:
+
+- Prediction probability normalization.
+- Poisson calculations.
+- Elo updates.
+- Missing API data.
+- Invalid response handling.
+- Formation positioning.
+- Simulation reproducibility.
+- League table calculations.
+- Route navigation.
+- Mobile responsiveness.
+- User interaction.
+- WebGL fallback.
+- Loading states.
+- Accessibility.
+- Backend validation.
+- API failure recovery.
+
+Use Playwright to test actual browser workflows.
+
+Audit every page visually.
+
+Fix all build errors, runtime errors and broken controls before marking the project complete.
+
+28. Deployment strategy
+
+Support practical low-cost deployment.
+
+Possible configurations:
+
+- Google AI Studio preview.
+- GitHub Pages for static demonstration mode.
+- Netlify or Vercel for compatible frontend hosting.
+- Supported serverless functions for backend requests.
+- Google Cloud Run for full-stack deployment where needed.
+
+Do not assume every external service is permanently free.
+
+Prefer free-tier-compatible architecture, but disclose quotas, limitations and potential costs.
+
+Do not force paid services.
+
+Provide a complete demonstration mode that runs without external API credentials.
+
+Document which features require external APIs and which work offline.
+
+29. Documentation
+
+Create a professional GitHub README containing:
+
+- Product overview.
+- Features.
+- Architecture.
+- Technology stack.
+- Prediction methodologies.
+- Data sources.
+- Installation instructions.
+- Environment configuration.
+- Deployment guide.
+- Screenshots captured from the actual application.
+- Testing instructions.
+- Data limitations.
+- License information.
+- Future roadmap.
+
+Also create:
+
+- ARCHITECTURE.md
+- MODEL_CARD.md
+- DATA_SOURCES.md
+- THIRD_PARTY_NOTICES.md
+- CHANGELOG.md
+- CONTRIBUTING.md
+- .env.example
+
+30. Implementation sequence
+
+Phase 1: Audit and repair the existing codebase.
+
+Phase 2: Implement the new design system, responsive layout and navigation.
+
+Phase 3: Build the reliable football data service and statistical prediction engine.
+
+Phase 4: Complete Match Center, Club Intelligence and analytics.
+
+Phase 5: Build Tactical Lab and interactive football graphics.
+
+Phase 6: Implement the 3D simulation and cinematic experience.
+
+Phase 7: Add the season simulator, historical model evaluation and Gemini analyst.
+
+Phase 8: Perform testing, security hardening, performance optimization and documentation.
+
+Execute these phases in order, preserving a working preview after each phase.
+
+If a feature cannot be supported by available data, runtime or dependencies, implement a functional alternative and document the limitation.
+
+Do not leave fake buttons, empty modules or nonfunctional features disguised as completed functionality.
+
+31. Final acceptance criteria
+
+The finished product must:
+
+- Build successfully.
+- Run inside the supported preview environment.
+- Have a consistent, original premium visual identity.
+- Work on desktop and mobile.
+- Display honest, accurately labeled football data.
+- Generate reproducible statistical predictions.
+- Provide meaningful tactical interactions.
+- Include a functional football simulation.
+- Handle missing credentials gracefully.
+- Have no known critical security issues.
+- Include documented dependencies and attribution.
+- Preserve important functionality from the original project.
+- Include a professional README and deployment instructions.
+
+FINAL EXECUTION COMMAND
+
+Start working on the existing EPL Predictor repository immediately.
+
+Do not stop after generating a project plan.
+
+Do not return only a design concept.
+
+Inspect the actual files available to you, repair the architecture, implement the modules, install only necessary dependencies, run available tests, preview the application, identify visual defects and fix them.
+
+Prioritize a complete, reliable product over a large collection of unfinished features.
+
+Create an application that could confidently be demonstrated to a sports technology company, software engineering recruiter or football data analyst.
+
+Deliver a final implementation report listing:
+
+- Features completed.
+- Files modified.
+- Open-source libraries integrated.
+- Tests actually executed.
+- Actual performance measurements.
+- Remaining limitations.
+- Deployment instructions.
+
+Build PITCH//IQ — Football. Decoded.

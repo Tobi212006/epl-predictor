@@ -81,23 +81,31 @@ export const ProbabilityBar: React.FC<ProbabilityBarProps> = ({
       {/* Team xG Projection */}
       <div className="mt-4 grid grid-cols-3 items-end gap-4 tabular-nums">
         <div>
-          <div className="text-xs font-semibold truncate" style={{ color: safeHome }}>
-            {homeName} (Home)
+          <div className="text-xs font-semibold truncate flex items-center gap-1.5" style={{ color: safeHome }}>
+            <span>{homeName} (Home)</span>
+            {prediction.home_elo !== undefined && (
+              <span className="font-mono text-[10px] text-[#94A3B8]">Elo {Math.round(prediction.home_elo)}</span>
+            )}
           </div>
-          <div className="font-display text-2xl sm:text-3xl font-bold text-[#F4F7F5] mt-0.5">
+          <div className="font-display text-2xl sm:text-3xl font-bold text-[#F4F7FA] mt-0.5">
             <AnimatedNumber value={prediction.home_xg} decimals={2} />{' '}
-            <span className="text-xs font-normal text-[#A5B2BD]">xG</span>
+            <span className="text-xs font-normal text-[#94A3B8]">xG</span>
           </div>
-          <div className="text-[11px] text-[#A5B2BD]">
+          <div className="text-[11px] text-[#94A3B8]">
             Range {prediction.uncertainty.home_xg_interval[0].toFixed(2)}–{prediction.uncertainty.home_xg_interval[1].toFixed(2)}
           </div>
         </div>
 
         <div className="text-center pb-1">
-          <div className="text-[11px] text-[#A5B2BD]">Over / Under 2.5</div>
-          <div className="font-mono text-sm font-semibold text-[#F4F7F5] mt-0.5">
+          <div className="text-[11px] text-[#94A3B8]">O/U 2.5 · BTTS</div>
+          <div className="font-mono text-sm font-semibold text-[#F4F7FA] mt-0.5">
             <AnimatedNumber value={Math.round(prediction.over_2_5_prob * 100)} suffix="%" /> /{' '}
             <AnimatedNumber value={Math.round(prediction.under_2_5_prob * 100)} suffix="%" />
+            {prediction.btts_prob !== undefined && (
+              <span className="text-[#00D9FF] ml-1.5">
+                · <AnimatedNumber value={Math.round(prediction.btts_prob * 100)} suffix="%" />
+              </span>
+            )}
           </div>
         </div>
 

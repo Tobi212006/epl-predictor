@@ -2,35 +2,38 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Outfit", "Urbanist", ui-sans-serif, system-ui, sans-serif;
-  --font-editorial: "Newsreader", "Gilda Display", Georgia, serif;
-  --font-gilda: "Gilda Display", Georgia, serif;
-  --font-sans: "DM Sans", "Urbanist", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-canvas: #0D131A;
-  --color-slate-panel: #1B2732;
-  --color-slate-inset: #141E28;
-  --color-slate-border: #34424E;
-  --color-ink: #F4F7F5;
-  --color-muted: #A5B2BD;
-  --color-mint: #63E6A5;
-  --color-sky-home: #7DD3FC;
-  --color-coral: #F87171;
-  --color-pitch: #164E3D;
-  --color-pitch-line: #86C9AC;
-  --color-pl-purple: #38003C;
-  --color-pl-violet: #6D28D9;
-  --color-pl-accent: #C084FC;
-  --color-warn: #FBBF24;
-  --color-danger: #F87171;
+  --color-canvas: #080D16;
+  --color-slate-panel: #15243A;
+  --color-slate-inset: #0F1A2B;
+  --color-slate-border: #253650;
+  --color-ink: #F4F7FA;
+  --color-muted: #94A3B8;
+  --color-volt: #C6FF38;
+  --color-mint: #C6FF38;
+  --color-cyan: #00D9FF;
+  --color-sky-home: #00D9FF;
+  --color-coral: #EF4444;
+  --color-pitch: #134E3A;
+  --color-pitch-line: #8EE5B8;
+  --color-warn: #F59E0B;
+  --color-danger: #EF4444;
 }
 
 :root {
-  --pitch: #164E3D;
-  --pitch-line: #86C9AC;
-  --pl-purple: #38003C;
-  --pl-accent: #C084FC;
+  --bg-obsidian: #080D16;
+  --bg-surface: #15243A;
+  --bg-inset: #0F1A2B;
+  --border-subtle: rgba(148, 163, 184, 0.18);
+  --accent-volt: #C6FF38;
+  --accent-cyan: #00D9FF;
+  --text-primary: #F4F7FA;
+  --text-secondary: #94A3B8;
+  --pitch: #134E3A;
+  --pitch-line: #8EE5B8;
   --ease-hero: cubic-bezier(.65, 0, .35, 1);
   --ease-reveal: cubic-bezier(.16, 1, .3, 1);
   --ease-shelf: cubic-bezier(.2, .8, .2, 1);
@@ -45,30 +48,31 @@
 
 @layer base {
   html {
-    background-color: #0D131A;
-    color: #F4F7F5;
+    background-color: #080D16;
+    color: #F4F7FA;
     color-scheme: dark;
-    font-family: "DM Sans", "Urbanist", ui-sans-serif, system-ui, sans-serif;
+    font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
     scroll-behavior: smooth;
     overflow-x: hidden;
   }
 
   body {
     background:
-      radial-gradient(ellipse 85% 48% at 16% 0%, rgba(56, 0, 60, 0.34), transparent 68%),
-      radial-gradient(ellipse 75% 45% at 85% 6%, rgba(99, 230, 165, 0.07), transparent 65%),
-      #0D131A;
+      radial-gradient(ellipse 80% 42% at 15% 0%, rgba(0, 217, 255, 0.08), transparent 64%),
+      radial-gradient(ellipse 70% 40% at 85% 4%, rgba(198, 255, 56, 0.05), transparent 62%),
+      #080D16;
     overflow-x: hidden;
   }
 
   select,
   option {
-    background-color: #141E28;
-    color: #F4F7F5;
+    background-color: #0F1A2B;
+    color: #F4F7FA;
   }
 
   h1, h2, h3, h4, .font-display {
-    font-family: "Outfit", "Urbanist", ui-sans-serif, system-ui, sans-serif;
+    font-family: "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.015em;
   }
 
   code, pre, .font-mono {
@@ -76,7 +80,7 @@
   }
 
   *:focus-visible {
-    outline: 2px solid #63E6A5;
+    outline: 2px solid #C6FF38;
     outline-offset: 2px;
   }
 }
@@ -89,18 +93,18 @@
   text-wrap: balance;
 }
 
-/* Frosted crisp display hero titles */
+/* Midnight Stadium Hero Display Typography */
 .hero-frosted-title {
-  font-family: "Urbanist", "Outfit", sans-serif;
+  font-family: "Barlow Condensed", ui-sans-serif, sans-serif;
   font-weight: 800;
   text-transform: uppercase;
   line-height: 0.9;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   background: linear-gradient(
     180deg,
-    rgba(244, 247, 245, 0.98) 0%,
-    rgba(218, 229, 236, 0.92) 52%,
-    rgba(99, 230, 165, 0.45) 100%
+    #F4F7FA 0%,
+    #DCE7F3 58%,
+    rgba(198, 255, 56, 0.72) 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
@@ -145,27 +149,32 @@
 .shelf-face-cover {
   backface-visibility: hidden;
   border-radius: 6px;
-  box-shadow: 0 30px 60px -24px rgba(5, 9, 14, 0.85);
+  box-shadow: 0 30px 60px -24px rgba(4, 7, 13, 0.9);
 }
 
 .shelf-shade-overlay {
   position: absolute;
   inset: 0;
-  background: #080C11;
+  background: #050911;
   opacity: var(--shade, 0);
   pointer-events: none;
   border-radius: inherit;
 }
 
-/* Pitch Slate Surface Cards */
+/* Midnight Stadium Tactical Surfaces */
 .floodlit-card {
-  background: #1B2732;
-  border: 1px solid #34424E;
-  box-shadow: 0 12px 30px rgba(5, 9, 14, 0.42);
+  background: #15243A;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: 0 12px 32px rgba(4, 7, 13, 0.45);
 }
 
 .floodlit-card:hover {
-  border-color: rgba(99, 230, 165, 0.42);
+  border-color: rgba(198, 255, 56, 0.36);
+}
+
+.stadium-inset {
+  background: #0F1A2B;
+  border: 1px solid rgba(148, 163, 184, 0.16);
 }
 
 @media (prefers-reduced-motion: reduce) {

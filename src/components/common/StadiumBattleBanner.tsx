@@ -238,15 +238,15 @@ export const StadiumBattleBanner: React.FC<StadiumBattleBannerProps> = ({
       </div>
 
       {/* Connected Studio Deep-Link Strip */}
-      <div className="relative z-10 px-5 py-3 bg-[#141E28]/95 border-t border-[#34424E] flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="text-[#A5B2BD] font-mono text-[11px]">
+      <div className="relative z-10 px-5 py-3 bg-[#0F1A2B]/95 border-t border-[#253650] flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="text-[#94A3B8] font-mono text-[11px]">
           Connected Tactical Modules for {home.shortName} vs {away.shortName}
         </span>
         <div className="flex flex-wrap items-center gap-2">
           {mode !== 'match' && fixtureId && (
             <Link
               to={`/match-center/${fixtureId}`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1B2732] border border-[#34424E] text-[#F4F7F5] hover:border-[#63E6A5] hover:text-[#63E6A5] font-medium transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#15243A] border border-[#253650] text-[#F4F7FA] hover:border-[#C6FF38] hover:text-[#C6FF38] font-medium transition-colors"
             >
               <Compass className="w-3.5 h-3.5" />
               Match Center
@@ -255,7 +255,7 @@ export const StadiumBattleBanner: React.FC<StadiumBattleBannerProps> = ({
           {mode !== 'clash' && (
             <Link
               to={`/manager-clash?home=${home.id}&away=${away.id}`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1B2732] border border-[#34424E] text-[#F4F7F5] hover:border-[#7DD3FC] hover:text-[#7DD3FC] font-medium transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#15243A] border border-[#253650] text-[#F4F7FA] hover:border-[#00D9FF] hover:text-[#00D9FF] font-medium transition-colors"
             >
               <Swords className="w-3.5 h-3.5" />
               Manager Clash
@@ -263,17 +263,17 @@ export const StadiumBattleBanner: React.FC<StadiumBattleBannerProps> = ({
           )}
           {mode !== 'flow' && fixtureId && (
             <Link
-              to={`/match-flow?fixture=${fixtureId}`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1B2732] border border-[#34424E] text-[#F4F7F5] hover:border-[#63E6A5] hover:text-[#63E6A5] font-medium transition-colors"
+              to={`/simulation?fixture=${fixtureId}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#15243A] border border-[#253650] text-[#F4F7FA] hover:border-[#00D9FF] hover:text-[#00D9FF] font-medium transition-colors"
             >
               <Activity className="w-3.5 h-3.5" />
-              Match Flow
+              3D Match Arena
             </Link>
           )}
           {mode !== 'whatif' && (
             <Link
               to={`/what-if?home=${home.id}&away=${away.id}`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#63E6A5] text-[#0D131A] font-bold hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#C6FF38] text-[#080D16] font-bold hover:opacity-90 transition-opacity"
             >
               <FlaskConical className="w-3.5 h-3.5" />
               What-If Lab

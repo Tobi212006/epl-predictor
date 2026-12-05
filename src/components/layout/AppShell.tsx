@@ -6,37 +6,46 @@ import {
   Activity,
   BarChart2,
   BookOpen,
+  Bot,
   CalendarDays,
+  ChevronRight,
   Compass,
-  FlaskConical,
+  Dices,
+  History,
   LayoutDashboard,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  Settings,
   ShieldHalf,
-  Swords,
-  UserCheck,
+  Users,
   X,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAppPreferences } from '../../lib/quality';
+import { useAppStore } from '../../stores/useAppStore';
 import {
   ClubKitBadge,
   ClubTlaBadge,
-  PremCrownLionMark,
   SoccerBallEmblem,
   getClubUiTheme,
 } from '../common/FootballMotifs';
+import { CommandPalette } from './CommandPalette';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Overview', icon: LayoutDashboard },
-  { to: '/fixtures', label: 'Fixtures', icon: CalendarDays },
+  { to: '/', label: 'Command Center', icon: LayoutDashboard },
   { to: '/match-center', label: 'Match Center', icon: Compass },
+  { to: '/predictions', label: 'Prediction Engine', icon: CalendarDays },
   { to: '/tactical-lab', label: 'Tactical Lab', icon: ShieldHalf },
-  { to: '/manager-dna', label: 'Manager DNA', icon: UserCheck },
-  { to: '/manager-clash', label: 'Manager vs Manager', icon: Swords },
-  { to: '/match-flow', label: 'Match Flow', icon: Activity },
-  { to: '/what-if', label: 'What-if Lab', icon: FlaskConical },
-  { to: '/intelligence', label: 'Team & Player Intel', icon: BarChart2 },
-  { to: '/methodology', label: 'Methodology', icon: BookOpen },
+  { to: '/simulation', label: '3D Match Arena', icon: Activity },
+  { to: '/clubs', label: 'Club Intelligence', icon: BarChart2 },
+  { to: '/players', label: 'Player Analytics', icon: Users },
+  { to: '/season-simulator', label: 'Season Simulator', icon: Dices },
+  { to: '/historical', label: 'Historical Analysis', icon: History },
+  { to: '/analyst', label: 'AI Football Analyst', icon: Bot },
+  { to: '/model-performance', label: 'Model Performance', icon: BookOpen },
+  { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
 const FALLBACK_CLUBS = [
@@ -62,18 +71,52 @@ const FALLBACK_CLUBS = [
   { team_id: 'crystal-palace', short_name: 'Crystal Palace' },
 ];
 
-const MOBILE_PRIMARY_NAV = NAV_ITEMS.slice(0, 5);
+const MOBILE_PRIMARY_NAV = [
+  NAV_ITEMS[0],
+  NAV_ITEMS[1],
+  NAV_ITEMS[2],
+  NAV_ITEMS[3],
+  NAV_ITEMS[7],
+];
+
+const ROUTE_TITLES: Record<string, string> = {
+  '/': 'Command Center',
+  '/match-center': 'Match Center',
+  '/predictions': 'Prediction Engine',
+  '/fixtures': 'Prediction Engine',
+  '/tactical-lab': 'Tactical Lab',
+  '/simulation': '3D Match Simulation Arena',
+  '/match-flow': '3D Match Simulation Arena',
+  '/clubs': 'Club Intelligence',
+  '/intelligence': 'Club Intelligence',
+  '/manager-dna': 'Manager DNA',
+  '/manager-clash': 'Manager vs Manager',
+  '/what-if': 'What-If Lab',
+  '/players': 'Player Analytics',
+  '/season-simulator': 'Season Simulator',
+  '/historical': 'Historical Analysis',
+  '/analyst': 'AI Football Analyst',
+  '/model-performance': 'Model Performance',
+  '/methodology': 'Model Performance',
+  '/settings': 'Settings',
+};
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { use3D, selectedTeamId, setSelectedTeamId } = useAppPreferences();
+  const sidebarCollapsed = useAppStore((s) => s.sidebarCollapsed);
+  const toggleSidebar = useAppStore((s) => s.toggleSidebar);
+  const setCommandPaletteOpen = useAppStore((s) => s.setCommandPaletteOpen);
+
   const navigate = useNavigate();
   const location = useLocation();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const standingsQuery = useQuery({
-    queryKey: ['standings'],
-    queryFn: api.getStandings,
+  const standingsQuery = useQuery({ queryKey: ['standings'], queryFn: api.getStandings });
+  const statusQuery = useQuery({ queryKey: ['data-status'], queryFn: api.getDataStatus });
+  const fixturesQuery = useQuery({
+    queryKey: ['fixtures', 'command-palette-sample'],
+    queryFn: () => api.getFixtures({ limit: 30 }),
   });
 
   const clubOptions = useMemo(() => {
@@ -90,8 +133,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     return FALLBACK_CLUBS.map((c) => ({
       ...c,
       tla: c.short_name.slice(0, 3).toUpperCase(),
-      primary_color: '#63E6A5',
-      secondary_color: '#F4F7F5',
+      primary_color: '#C6FF38',
+      secondary_color: '#F4F7FA',
     }));
   }, [standingsQuery.data?.standings]);
 
@@ -104,8 +147,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     () =>
       getClubUiTheme(
         activeFocusClub?.team_id,
-        activeFocusClub?.primary_color || '#63E6A5',
-        activeFocusClub?.secondary_color || '#F4F7F5',
+        activeFocusClub?.primary_color || '#C6FF38',
+        activeFocusClub?.secondary_color || '#F4F7FA',
       ),
     [activeFocusClub],
   );
@@ -120,40 +163,77 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     setMobileMenuOpen(false);
   }, [location.pathname]);
 
-  const isNavItemActive = (to: string) =>
-    to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
+  const isNavItemActive = (to: string) => {
+    if (to === '/') return location.pathname === '/';
+    if (to === '/predictions') {
+      return location.pathname.startsWith('/predictions') || location.pathname.startsWith('/fixtures');
+    }
+    if (to === '/clubs') {
+      return (
+        location.pathname.startsWith('/clubs') ||
+        location.pathname.startsWith('/intelligence') ||
+        location.pathname.startsWith('/manager-dna') ||
+        location.pathname.startsWith('/manager-clash')
+      );
+    }
+    if (to === '/simulation') {
+      return location.pathname.startsWith('/simulation') || location.pathname.startsWith('/match-flow');
+    }
+    if (to === '/model-performance') {
+      return location.pathname.startsWith('/model-performance') || location.pathname.startsWith('/methodology');
+    }
+    return location.pathname.startsWith(to);
+  };
+
+  const baseSegment = '/' + (location.pathname.split('/')[1] || '');
+  const breadcrumbLabel = ROUTE_TITLES[baseSegment] || 'Command Center';
+  const isDemo = statusQuery.data?.is_demo;
 
   return (
-    <div className="min-h-screen bg-[#0D131A] text-[#F4F7F5] flex flex-col lg:flex-row">
-      {/* Desktop Slate Left Navigation Rail with Restrained Premier League Purple Hairline */}
+    <div className="min-h-screen bg-[#080D16] text-[#F4F7FA] flex flex-col lg:flex-row">
+      <CommandPalette clubs={clubOptions} fixtures={fixturesQuery.data?.items || []} />
+
+      {/* Desktop Midnight Stadium Left Sidebar */}
       <aside
-        className="hidden lg:flex lg:flex-col lg:w-60 lg:shrink-0 border-r border-[#34424E] bg-[#141E28] sticky top-0 h-screen"
+        className={`hidden lg:flex lg:flex-col lg:shrink-0 border-r border-[#253650] bg-[#0F1A2B] sticky top-0 h-screen transition-[width] duration-200 ${
+          sidebarCollapsed ? 'lg:w-[74px]' : 'lg:w-64'
+        }`}
         aria-label="Primary navigation"
       >
-        <div
-          className="px-5 py-4 border-b border-[#34424E] flex items-center gap-2.5"
-          style={{
-            background: 'linear-gradient(135deg, rgba(56, 0, 60, 0.42) 0%, rgba(20, 30, 40, 0.96) 100%)',
-          }}
-        >
-          <PremCrownLionMark size={30} accentColor="#C084FC" />
-          <div>
-            <NavLink to="/" className="font-display text-base font-bold tracking-tight text-[#F4F7F5] block whitespace-nowrap">
-              Pitchline TI
-            </NavLink>
-            <p className="text-[11px] font-mono text-[#C084FC]">
-              Premier League Analytics
-            </p>
-          </div>
+        {/* PITCH//IQ Header */}
+        <div className="px-4 py-4 border-b border-[#253650] flex items-center justify-between gap-2">
+          <NavLink to="/" className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-[#15243A] border border-[#C6FF38]/40 flex items-center justify-center shrink-0">
+              <SoccerBallEmblem size={18} />
+            </div>
+            {!sidebarCollapsed && (
+              <div className="min-w-0">
+                <div className="font-display text-lg font-extrabold tracking-tight text-[#F4F7FA] leading-none">
+                  PITCH<span className="text-[#C6FF38]">//</span>IQ
+                </div>
+                <p className="text-[11px] font-mono text-[#94A3B8] mt-0.5 truncate">
+                  Football. Decoded.
+                </p>
+              </div>
+            )}
+          </NavLink>
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label={sidebarCollapsed ? 'Expand navigation sidebar' : 'Collapse navigation sidebar'}
+            className="w-7 h-7 rounded-md bg-[#15243A] border border-[#253650] text-[#94A3B8] hover:text-[#F4F7FA] hover:border-[#C6FF38]/50 flex items-center justify-center shrink-0"
+          >
+            {sidebarCollapsed ? <PanelLeftOpen className="w-3.5 h-3.5" /> : <PanelLeftClose className="w-3.5 h-3.5" />}
+          </button>
         </div>
 
-        {/* Team-Scoped Focus Club Card */}
-        {activeFocusClub && (
+        {/* Team-Scoped Focus Club Badge */}
+        {activeFocusClub && !sidebarCollapsed && (
           <div
-            className="mx-3 mt-3 rounded-xl border border-[#34424E] p-3 flex items-center gap-2.5 transition-colors duration-300"
+            className="mx-3 mt-3 rounded-xl border p-2.5 flex items-center gap-2.5 transition-colors duration-300"
             style={{
-              background: `linear-gradient(135deg, ${clubTheme.glowSoft} 0%, rgba(13,19,26,0.94) 100%)`,
-              borderColor: `${clubTheme.accent}50`,
+              background: `linear-gradient(135deg, ${clubTheme.glowSoft} 0%, rgba(15,26,43,0.96) 100%)`,
+              borderColor: `${clubTheme.accent}44`,
             }}
           >
             <ClubKitBadge
@@ -164,24 +244,18 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               size="sm"
             />
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="font-display text-sm font-bold text-[#F4F7F5] truncate">
-                  {activeFocusClub.short_name}
-                </span>
+              <div className="font-display text-sm font-bold text-[#F4F7FA] truncate">
+                {activeFocusClub.short_name}
               </div>
-              <div className="text-[11px] truncate font-medium" style={{ color: clubTheme.accent }}>
-                {clubTheme.meta?.nickname || 'Focus Club'}
+              <div className="text-[10px] font-mono truncate" style={{ color: clubTheme.accent }}>
+                {clubTheme.meta?.stadium || 'Focus Club'}
               </div>
-              {clubTheme.meta && (
-                <div className="text-[10px] font-mono text-[#A5B2BD] truncate">
-                  {clubTheme.meta.stadium}
-                </div>
-              )}
             </div>
           </div>
         )}
 
-        <nav className="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-1">
+        {/* Navigation Links */}
+        <nav className="flex-1 overflow-y-auto px-2.5 py-3 flex flex-col gap-0.5">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = isNavItemActive(item.to);
@@ -190,125 +264,141 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 key={item.to}
                 to={item.to}
                 end={item.to === '/'}
-                className={`relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
-                  active ? 'text-[#63E6A5]' : 'text-[#A5B2BD] hover:text-[#F4F7F5] hover:bg-[#1B2732]/60'
+                title={sidebarCollapsed ? item.label : undefined}
+                className={`relative flex items-center ${
+                  sidebarCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
+                } py-2 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  active ? 'text-[#080D16] font-semibold' : 'text-[#94A3B8] hover:text-[#F4F7FA] hover:bg-[#15243A]/75'
                 }`}
               >
                 {active && (
                   <motion.span
-                    layoutId="desktop-nav-pill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-lg bg-[#1B2732] border border-[#C084FC]/45 shadow-sm -z-0"
+                    layoutId="desktop-nav-active"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    className="absolute inset-0 rounded-lg bg-[#C6FF38] -z-0"
                   />
                 )}
                 <Icon className="w-4 h-4 shrink-0 relative z-10" />
-                <span className="relative z-10">{item.label}</span>
+                {!sidebarCollapsed && <span className="relative z-10">{item.label}</span>}
               </NavLink>
             );
           })}
         </nav>
 
-        <div className="p-4 border-t border-[#34424E] text-xs text-[#A5B2BD]">
-          <div className="flex items-center gap-2">
-            <SoccerBallEmblem size={16} />
-            <span>{use3D ? '3D WebGL Stadium Active' : '2D Tactical Vector Canvas'}</span>
+        {/* Footer Hardware & Data Summary */}
+        {!sidebarCollapsed && (
+          <div className="px-4 py-3 border-t border-[#253650] text-[11px] text-[#94A3B8]">
+            <div className="flex items-center justify-between gap-2 font-mono">
+              <span>{use3D ? '3D WebGL Ready' : '2D Vector Mode'}</span>
+              <span className={isDemo ? 'text-[#F59E0B]' : 'text-[#00D9FF]'}>
+                {isDemo ? 'Demo' : 'ESPN Feed'}
+              </span>
+            </div>
+            <div className="mt-1 text-[10px] text-[#94A3B8]/80">
+              2026–27 Premier League Engine
+            </div>
           </div>
-          <div className="mt-1 text-[#C084FC] font-mono">Season: 2026–27 EPL</div>
-        </div>
+        )}
       </aside>
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Sticky 3-Zone Top Bar with subtle PL purple accent */}
+        {/* Top Breadcrumb, Search & Focus Club Header */}
         <header
-          className={`sticky top-0 z-50 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 sm:gap-8 transition-all duration-300 border-b ${
+          className={`sticky top-0 z-40 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 transition-all duration-200 border-b ${
             scrolled
-              ? 'bg-[#141E28]/95 backdrop-blur-xl border-[#C084FC]/35 shadow-lg'
-              : 'bg-[#141E28]/88 backdrop-blur-md border-[#34424E]'
+              ? 'bg-[#080D16]/95 border-[#253650] shadow-lg'
+              : 'bg-[#080D16]/90 border-[#253650]/70'
           }`}
         >
-          {/* Zone 1: Mobile Menu Trigger + League Title */}
+          {/* Left: Mobile drawer trigger + Dynamic Breadcrumbs */}
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((o) => !o)}
               aria-expanded={mobileMenuOpen}
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg bg-[#1B2732] border border-[#34424E] text-[#F4F7F5] hover:border-[#C084FC] shrink-0"
+              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#15243A] border border-[#253650] text-[#F4F7FA] hover:border-[#C6FF38] shrink-0"
             >
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
             <NavLink
               to="/"
-              className="lg:hidden font-display text-sm sm:text-base font-bold tracking-tight text-[#F4F7F5] whitespace-nowrap shrink-0 flex items-center gap-2"
+              className="lg:hidden font-display text-base font-extrabold tracking-tight text-[#F4F7FA] whitespace-nowrap shrink-0"
             >
-              <PremCrownLionMark size={22} accentColor="#C084FC" />
-              <span>Pitchline EPL</span>
+              PITCH<span className="text-[#C6FF38]">//</span>IQ
             </NavLink>
-            <div className="hidden lg:flex items-center gap-2 text-sm font-medium text-[#A5B2BD] whitespace-nowrap shrink-0">
-              <span className="font-display font-semibold text-[#F4F7F5]">2026–27 Premier League</span>
-              <span aria-hidden="true" className="text-[#C084FC]">·</span>
-              <span className="text-xs text-[#A5B2BD]">Matchday Prediction &amp; Tactical Lab</span>
-            </div>
+            <nav aria-label="Breadcrumb" className="hidden lg:flex items-center gap-2 text-xs text-[#94A3B8] min-w-0">
+              <NavLink to="/" className="font-mono font-semibold text-[#F4F7FA] hover:text-[#C6FF38]">
+                PITCH//IQ
+              </NavLink>
+              <ChevronRight className="w-3.5 h-3.5 text-[#94A3B8]/60 shrink-0" />
+              <span className="font-medium text-[#00D9FF] truncate">{breadcrumbLabel}</span>
+            </nav>
           </div>
 
-          {/* Zone 2: Team-Scoped Focus Club Selector */}
-          <div className="hidden md:flex items-center gap-2.5">
-            {activeFocusClub && (
-              <ClubTlaBadge
-                teamId={activeFocusClub.team_id}
-                tla={activeFocusClub.tla}
-                primaryColor={activeFocusClub.primary_color}
-                secondaryColor={activeFocusClub.secondary_color}
-                size="sm"
-              />
-            )}
-            <label htmlFor="global-club-select" className="text-xs text-[#A5B2BD] whitespace-nowrap shrink-0">
-              Focus Club
-            </label>
-            <select
-              id="global-club-select"
-              value={selectedTeamId}
-              onChange={(e) => setSelectedTeamId(e.target.value)}
-              className="rounded-lg bg-[#1B2732] border border-[#34424E] px-3 py-1.5 text-xs text-[#F4F7F5] min-h-[38px]"
-            >
-              {clubOptions.map((c) => (
-                <option key={c.team_id} value={c.team_id}>
-                  {c.short_name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Zone 3: Direct Studio Actions */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Center/Right: Global Cmd+K Search Trigger + Focus Club Selector + Quick Studio Actions */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
               type="button"
-              onClick={() => navigate('/match-center')}
-              className="hidden sm:inline-flex items-center px-3.5 py-1.5 rounded-lg bg-[#1B2732] hover:bg-[#233240] border border-[#34424E] text-xs font-medium text-[#F4F7F5] whitespace-nowrap shrink-0 min-h-[38px] transition-colors"
+              onClick={() => setCommandPaletteOpen(true)}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0F1A2B] hover:bg-[#15243A] border border-[#253650] text-xs text-[#94A3B8] hover:text-[#F4F7FA] transition-colors min-h-[36px]"
+              aria-label="Open global search"
             >
-              Match Center
+              <Search className="w-3.5 h-3.5 text-[#00D9FF]" />
+              <span className="hidden sm:inline">Search clubs, fixtures...</span>
+              <kbd className="hidden md:inline-block px-1.5 py-0.5 rounded bg-[#080D16] border border-[#253650] font-mono text-[10px] text-[#94A3B8]">
+                ⌘K
+              </kbd>
             </button>
+
+            <div className="hidden md:flex items-center gap-2">
+              {activeFocusClub && (
+                <ClubTlaBadge
+                  teamId={activeFocusClub.team_id}
+                  tla={activeFocusClub.tla}
+                  primaryColor={activeFocusClub.primary_color}
+                  secondaryColor={activeFocusClub.secondary_color}
+                  size="sm"
+                />
+              )}
+              <label htmlFor="global-club-select" className="sr-only">
+                Focus Club
+              </label>
+              <select
+                id="global-club-select"
+                value={selectedTeamId}
+                onChange={(e) => setSelectedTeamId(e.target.value)}
+                className="rounded-lg bg-[#0F1A2B] border border-[#253650] px-2.5 py-1.5 text-xs text-[#F4F7FA] min-h-[36px]"
+              >
+                {clubOptions.map((c) => (
+                  <option key={c.team_id} value={c.team_id}>
+                    {c.short_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <button
               type="button"
               onClick={() => navigate('/tactical-lab')}
-              className="inline-flex items-center px-3.5 py-1.5 rounded-lg bg-[#63E6A5] hover:opacity-90 text-xs font-bold text-[#0D131A] whitespace-nowrap shrink-0 min-h-[38px] transition-opacity shadow-md"
+              className="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#C6FF38] hover:opacity-90 text-xs font-bold text-[#080D16] whitespace-nowrap shrink-0 min-h-[36px] transition-opacity"
             >
               Tactical Lab
             </button>
           </div>
         </header>
 
-        {/* Accessible Mobile Drawer Panel (includes Focus Club Selector on Mobile) */}
+        {/* Accessible Mobile Drawer Panel */}
         <AnimatePresence>
           {mobileMenuOpen && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="lg:hidden border-b border-[#34424E] bg-[#1B2732] overflow-hidden"
+              className="lg:hidden border-b border-[#253650] bg-[#0F1A2B] overflow-hidden"
             >
-              <div className="p-3 pb-2 border-b border-[#34424E]/80 flex items-center gap-2.5">
+              <div className="p-3 pb-2 border-b border-[#253650] flex items-center gap-2.5">
                 {activeFocusClub && (
                   <ClubTlaBadge
                     teamId={activeFocusClub.team_id}
@@ -318,14 +408,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     size="sm"
                   />
                 )}
-                <label htmlFor="mobile-club-select" className="text-xs text-[#A5B2BD] whitespace-nowrap">
+                <label htmlFor="mobile-club-select" className="text-xs text-[#94A3B8] whitespace-nowrap">
                   Focus Club
                 </label>
                 <select
                   id="mobile-club-select"
                   value={selectedTeamId}
                   onChange={(e) => setSelectedTeamId(e.target.value)}
-                  className="flex-1 rounded-lg bg-[#141E28] border border-[#34424E] px-2.5 py-1.5 text-xs text-[#F4F7F5] min-h-[40px]"
+                  className="flex-1 rounded-lg bg-[#080D16] border border-[#253650] px-2.5 py-1.5 text-xs text-[#F4F7FA] min-h-[38px]"
                 >
                   {clubOptions.map((c) => (
                     <option key={c.team_id} value={c.team_id}>
@@ -344,10 +434,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                       to={item.to}
                       end={item.to === '/'}
                       onClick={() => setMobileMenuOpen(false)}
-                      className={`flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-medium min-h-[42px] ${
+                      className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium min-h-[40px] ${
                         active
-                          ? 'bg-[#141E28] border border-[#C084FC]/45 text-[#63E6A5]'
-                          : 'text-[#A5B2BD] hover:text-[#F4F7F5] hover:bg-[#141E28]/60'
+                          ? 'bg-[#C6FF38] text-[#080D16] font-bold'
+                          : 'text-[#94A3B8] hover:text-[#F4F7FA] hover:bg-[#15243A]'
                       }`}
                     >
                       <Icon className="w-4 h-4 shrink-0" />
@@ -360,41 +450,25 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           )}
         </AnimatePresence>
 
-        {/* Mobile Secondary Horizontal Scroller */}
-        <div className="lg:hidden border-b border-[#34424E] bg-[#141E28] px-3 py-1.5 flex items-center gap-1 overflow-x-auto">
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/'}
-              className={({ isActive }) =>
-                `px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 min-h-[34px] inline-flex items-center ${
-                  isActive ? 'bg-[#1B2732] text-[#63E6A5] border border-[#C084FC]/45' : 'text-[#A5B2BD]'
-                }`
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
-        </div>
-
         {/* Main Viewport */}
-        <main className="flex-1 w-full max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-6 pb-24 lg:pb-10">
+        <main className="flex-1 w-full max-w-[1460px] mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-6 pb-20 lg:pb-10">
           {children}
         </main>
 
-        {/* Quiet Footer */}
-        <footer className="hidden lg:flex items-center justify-between border-t border-[#34424E] px-8 py-4 text-xs text-[#A5B2BD]">
+        {/* Quiet Attribution Footer */}
+        <footer className="hidden lg:flex items-center justify-between border-t border-[#253650] px-8 py-4 text-xs text-[#94A3B8]">
           <span>
-            Independent Premier League Analytics · Quantitative projections in Python (not affiliated with the Premier League or member clubs)
+            PITCH//IQ · Independent English Premier League analytics &amp; simulation workbench (not affiliated with the Premier League or any club)
           </span>
-          <span>Live fixtures &amp; standings via ESPN / football-data.org · Passing &amp; heatmaps clearly labeled when simulated</span>
+          <span>
+            Live scores via ESPN / football-data.org · Probabilistic outputs &amp; conceptual tactical labs clearly distinguished
+          </span>
         </footer>
       </div>
 
-      {/* Compact Mobile Bottom Nav */}
+      {/* Compact Mobile Bottom Nav (<10% height, zero bloat) */}
       <nav
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#141E28]/95 border-t border-[#34424E] flex items-center justify-around h-14 px-1"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#0F1A2B]/95 border-t border-[#253650] flex items-center justify-around h-14 px-1"
         aria-label="Mobile quick navigation"
       >
         {MOBILE_PRIMARY_NAV.map((item) => {
@@ -406,18 +480,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               to={item.to}
               end={item.to === '/'}
               className={`relative flex flex-col items-center justify-center gap-0.5 px-2 py-1 text-[10px] font-medium min-w-[56px] min-h-[44px] ${
-                active ? 'text-[#63E6A5]' : 'text-[#A5B2BD]'
+                active ? 'text-[#C6FF38]' : 'text-[#94A3B8]'
               }`}
             >
               {active && (
-                <motion.span
-                  layoutId="mobile-nav-pill"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute top-0 inset-x-2 h-0.5 rounded-full bg-[#C084FC]"
-                />
+                <span className="absolute top-0 inset-x-3 h-0.5 rounded-full bg-[#C6FF38]" />
               )}
               <Icon className="w-4 h-4" />
-              <span className="truncate max-w-[64px]">{item.label}</span>
+              <span className="truncate max-w-[64px]">{item.label.split(' ')[0]}</span>
             </NavLink>
           );
         })}

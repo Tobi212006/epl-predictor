@@ -451,6 +451,89 @@ class EngineTestSuite(unittest.TestCase):
         self.assertIn("home", bundle["observed_stats"])
         self.assertIn("away", bundle["observed_stats"])
 
+    def test_elo_ratings_and_rest_days_causality(self):
+        from backend.model_engine import compute_elo_ratings, compute_rest_days_for_match
+
+        matches = [
+            {
+                "id": "m1",
+                "matchweek": 1,
+                "kickoff_utc": "2026-08-15T14:00:00Z",
+                "home_team_id": "arsenal",
+                "away_team_id": "chelsea",
+                "home_goals": 3,
+                "away_goals": 0,
+            },
+            {
+                "id": "m2",
+                "matchweek": 2,
+                "kickoff_utc": "2026-08-19T19:00:00Z",
+                "home_team_id": "chelsea",
+                "away_team_id": "liverpool",
+                "home_goals": 1,
+                "away_goals": 1,
+            },
+        ]
+        ratings = compute_elo_ratings(matches, ["arsenal", "chelsea", "liverpool"])
+        self.assertGreater(ratings["arsenal"], 1500.0)
+        self.assertLess(ratings["chelsea"], 1500.0)
+        # Equal teams with no draw edge gain zero-sum Elo sum across the league
+        self.assertAlmostEqual(sum(ratings.values()), 4500.0, places=1)
+
+        # Target kickoff on Aug 23 gives Arsenal ~8 days rest vs Chelsea ~4 days (+4 days home advantage)
+        rest_diff = compute_rest_days_for_match(
+            matches, "arsenal", "chelsea", "2026-08-23T14:00:00Z"
+        )
+        self.assertEqual(rest_diff, 4)
+
+    def test_exponential_decay_and_multimodel_backtest(self):
+        rows = self.conn.execute("SELECT id FROM teams").fetchall()
+        team_ids = [r["id"] for r in rows]
+        finished = [
+            dict(r)
+            for r in self.conn.execute(
+                "SELECT id, matchweek, kickoff_utc, home_team_id, away_team_id, home_goals, away_goals FROM fixtures WHERE status = 'FINISHED'"
+            ).fetchall()
+        ]
+        s_fast, _, _, _ = fit_team_strengths(finished, team_ids, decay_rate=0.08)
+        s_flat, _, _, _ = fit_team_strengths(finished, team_ids, decay_rate=0.0)
+        self.assertEqual(set(s_fast.keys()), set(s_flat.keys()))
+
+        pred = predict_match_distribution(
+            s_fast["arsenal"],
+            s_fast["man-city"],
+            1.4,
+            0.24,
+            rest_days_diff=3,
+        )
+        self.assertEqual(round(pred["prob_home"] + pred["prob_draw"] + pred["prob_away"], 4), 1.0)
+        self.assertGreaterEqual(pred["btts_prob"], 0.0)
+        self.assertLessEqual(pred["btts_prob"], 1.0)
+
+        bt = run_chronological_backtest(finished, team_ids, warmup_matchweek=3)
+        self.assertIn("model_comparison", bt)
+        keys = [c["key"] for c in bt["model_comparison"]]
+        self.assertEqual(keys, ["pure_poisson", "dixon_coles", "elo_poisson_blend"])
+        self.assertEqual(sum(1 for c in bt["model_comparison"] if c["is_active"]), 1)
+
+    def test_season_and_analyst_context_endpoints_shape(self):
+        from backend.repository import get_analyst_context, get_methodology, get_season_context
+
+        season_ctx = get_season_context(self.conn)
+        self.assertEqual(len(season_ctx["teams"]), 20)
+        self.assertGreaterEqual(len(season_ctx["fixtures"]), 140)
+        self.assertIn("elo_rating", season_ctx["teams"][0])
+
+        analyst_ctx = get_analyst_context(self.conn)
+        self.assertIn("standings_top_10", analyst_ctx)
+        self.assertEqual(len(analyst_ctx["standings_top_10"]), 20)
+        self.assertIn("upcoming_fixtures", analyst_ctx)
+
+        meth = get_methodology(self.conn)
+        self.assertIn("elo_rankings", meth)
+        self.assertEqual(len(meth["elo_rankings"]), 20)
+        self.assertIn("model_comparison", meth)
+
 
 if __name__ == "__main__":
     unittest.main()

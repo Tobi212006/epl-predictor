@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeftRight, BarChart2, Flame, Shield, User } from 'lucide-react';
+import { ArrowLeftRight, BarChart2, Compass, Flame, Shield, Swords, User } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import {
   Legend,
   PolarAngleAxis,
@@ -169,22 +170,41 @@ export const IntelligencePage: React.FC = () => {
       {/* Page Header & Module Switcher */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F4F7F5]">
-            Team &amp; Player Intelligence
+          <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#00D9FF]">
+            PITCH//IQ Club &amp; Manager Scouting
+          </div>
+          <h1 className="mt-0.5 font-display text-2xl sm:text-3xl font-bold text-[#F4F7FA]">
+            Club &amp; Squad Intelligence
           </h1>
-          <p className="mt-1 text-sm text-[#A5B2BD]">
+          <p className="mt-1 text-sm text-[#94A3B8]">
             Side-by-side club attack/defence metrics, Home vs Away splits, player contribution profiles, and pitch activity heatmaps.
           </p>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <Link
+              to="/manager-dna"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F1A2B] border border-[#253650] text-xs font-medium text-[#00D9FF] hover:border-[#00D9FF]"
+            >
+              <Compass className="w-3.5 h-3.5" />
+              Manager DNA Index
+            </Link>
+            <Link
+              to={`/manager-clash?home=${leftTeamId}&away=${rightTeamId}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F1A2B] border border-[#253650] text-xs font-medium text-[#C6FF38] hover:border-[#C6FF38]"
+            >
+              <Swords className="w-3.5 h-3.5" />
+              Manager Clash ({leftTeamId.toUpperCase()} vs {rightTeamId.toUpperCase()})
+            </Link>
+          </div>
         </div>
 
-        <div className="flex items-center gap-1 p-1 rounded-lg bg-[#1B2732] border border-[#34424E]" role="tablist" aria-label="Intelligence mode">
+        <div className="flex items-center gap-1 p-1 rounded-lg bg-[#0F1A2B] border border-[#253650]" role="tablist" aria-label="Intelligence mode">
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'teams'}
             onClick={() => setActiveTab('teams')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap min-h-[36px] transition-colors ${
-              activeTab === 'teams' ? 'bg-[#63E6A5] text-[#0D131A] font-bold' : 'text-[#A5B2BD] hover:text-[#F4F7F5]'
+              activeTab === 'teams' ? 'bg-[#C6FF38] text-[#080D16] font-bold' : 'text-[#94A3B8] hover:text-[#F4F7FA]'
             }`}
           >
             <BarChart2 className="w-3.5 h-3.5" />
@@ -196,7 +216,7 @@ export const IntelligencePage: React.FC = () => {
             aria-selected={activeTab === 'players'}
             onClick={() => setActiveTab('players')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap min-h-[36px] transition-colors ${
-              activeTab === 'players' ? 'bg-[#63E6A5] text-[#0D131A] font-bold' : 'text-[#A5B2BD] hover:text-[#F4F7F5]'
+              activeTab === 'players' ? 'bg-[#C6FF38] text-[#080D16] font-bold' : 'text-[#94A3B8] hover:text-[#F4F7FA]'
             }`}
           >
             <Flame className="w-3.5 h-3.5" />
@@ -208,7 +228,7 @@ export const IntelligencePage: React.FC = () => {
             aria-selected={activeTab === 'canvas'}
             onClick={() => setActiveTab('canvas')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap min-h-[36px] transition-colors ${
-              activeTab === 'canvas' ? 'bg-[#63E6A5] text-[#0D131A] font-bold' : 'text-[#A5B2BD] hover:text-[#F4F7F5]'
+              activeTab === 'canvas' ? 'bg-[#C6FF38] text-[#080D16] font-bold' : 'text-[#94A3B8] hover:text-[#F4F7FA]'
             }`}
           >
             <Flame className="w-3.5 h-3.5" />

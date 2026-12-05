@@ -158,6 +158,9 @@ export interface PredictionData {
   prob_away: number;
   over_2_5_prob: number;
   under_2_5_prob: number;
+  btts_prob?: number;
+  home_elo?: number;
+  away_elo?: number;
   top_scorelines: Array<{ home: number; away: number; probability: number }>;
   score_grid: number[][];
   feature_contributions: FeatureContribution[];
@@ -358,4 +361,72 @@ export interface HeatmapSummary {
   peakIntensityPct: number;
 }
 
+export interface ModelComparisonItem {
+  key: string;
+  label: string;
+  brier_score: number;
+  log_loss: number;
+  accuracy_pct: number;
+  rho: number;
+  elo_weight: number;
+  is_active: boolean;
+}
 
+export interface EloRankingItem {
+  team_id: string;
+  short_name: string;
+  tla: string;
+  primary_color: string;
+  elo_rating: number;
+  attack_log: number;
+  defense_log: number;
+  matches_played: number;
+}
+
+export interface SeasonTeamParam extends StandingRow {
+  attack_log: number;
+  defense_log: number;
+  recent_form_log: number;
+  elo_rating: number;
+}
+
+export interface SeasonFixtureCompact {
+  id: string;
+  matchweek: number;
+  kickoff_utc: string;
+  status: 'SCHEDULED' | 'LIVE' | 'FINISHED' | 'POSTPONED';
+  home_team_id: string;
+  away_team_id: string;
+  home_goals: number | null;
+  away_goals: number | null;
+  home_short: string;
+  home_tla: string;
+  home_color: string;
+  away_short: string;
+  away_tla: string;
+  away_color: string;
+  home_xg: number | null;
+  away_xg: number | null;
+  prob_home: number | null;
+  prob_draw: number | null;
+  prob_away: number | null;
+}
+
+export interface SeasonContextData {
+  status: DataStatus;
+  league_avg: number;
+  home_adv_log: number;
+  rho: number;
+  elo_weight: number;
+  xg_available: boolean;
+  teams: SeasonTeamParam[];
+  fixtures: SeasonFixtureCompact[];
+}
+
+export interface AnalystChatResponse {
+  model: string;
+  answer: string;
+  generatedAt: string;
+  dataProvider: string;
+  isDemoData: boolean;
+}

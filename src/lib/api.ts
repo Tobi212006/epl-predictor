@@ -1,10 +1,14 @@
 import type {
+  AnalystChatResponse,
   DataStatus,
+  EloRankingItem,
   FixtureItem,
   ManagerSummary,
+  ModelComparisonItem,
   ObservedTeamMatchStats,
   PassingAnalysisData,
   PredictionData,
+  SeasonContextData,
   StandingRow,
   TacticalPhase,
   TacticalProfile,
@@ -271,6 +275,8 @@ export const api = {
         completed_at: string;
         is_demo: number;
       }>;
+      model_comparison?: ModelComparisonItem[];
+      elo_rankings?: EloRankingItem[];
       reference_inspiration: {
         repo: string;
         reusable_ideas: string[];
@@ -278,4 +284,10 @@ export const api = {
       };
       limitations: string[];
     }>('/api/v1/methodology'),
+  getSeasonContext: () => apiFetch<SeasonContextData>('/api/v1/season/context'),
+  analystChat: (payload: { question: string; fixtureId?: string; teamId?: string }) =>
+    apiFetch<AnalystChatResponse>('/api/v1/analyst/chat', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };

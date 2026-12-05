@@ -16,7 +16,9 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from backend.model_engine import (
+    compute_elo_ratings,
     compute_match_flow_scenarios,
+    compute_rest_days_for_match,
     fit_team_strengths,
     predict_match_distribution,
     run_chronological_backtest,
@@ -111,11 +113,12 @@ def train_and_cache_predictions(conn: sqlite3.Connection) -> Dict[str, Any]:
     strengths, league_avg, home_adv_log, xg_available = fit_team_strengths(finished, team_ids, xg_weight=0.55)
 
     now = datetime.now(timezone.utc).isoformat()
-    model_id = "poisson-dc-v1.2"
+    model_id = "poisson-dc-v1.3"
     rho = backtest["best_rho"]
+    elo_w = backtest.get("best_elo_weight", 0.14)
 
-    conn.execute("DELETE FROM predictions WHERE model_version_id = ?", (model_id,))
-    conn.execute("DELETE FROM model_versions WHERE id = ?", (model_id,))
+    conn.execute("DELETE FROM predictions")
+    conn.execute("DELETE FROM model_versions")
     conn.execute(
         """INSERT INTO model_versions (
             id, version_tag, algorithm, dixon_coles_rho, home_advantage, shrinkage_k,
@@ -124,8 +127,8 @@ def train_and_cache_predictions(conn: sqlite3.Connection) -> Dict[str, Any]:
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (
             model_id,
-            "v1.2-poisson-dc",
-            "Sample-Shrunk Poisson + Dixon-Coles Low-Score Correction",
+            "v1.3-elo-poisson-dc",
+            "Time-Decayed Poisson + Dixon-Coles + Sequential Club Elo Blend",
             rho,
             round(home_adv_log, 4),
             6.0,
@@ -137,18 +140,26 @@ def train_and_cache_predictions(conn: sqlite3.Connection) -> Dict[str, Any]:
             json.dumps(backtest["calibration_bins"]),
             backtest["sample_matches"],
             now,
-            "Walk-forward chronological backtest (no future leakage). Uses goals-based fallback automatically when xG is absent.",
+            "Walk-forward chronological backtest (no future leakage) with exponential recency decay, Elo differential, and rest-days adjustment.",
         ),
     )
 
-    all_fixtures = conn.execute("SELECT id, home_team_id, away_team_id FROM fixtures").fetchall()
+    all_fixtures = conn.execute("SELECT id, home_team_id, away_team_id, kickoff_utc FROM fixtures").fetchall()
     for fx in all_fixtures:
         if fx["home_team_id"] not in strengths or fx["away_team_id"] not in strengths:
             continue
         hs = strengths[fx["home_team_id"]]
         aws = strengths[fx["away_team_id"]]
+        rest_diff = compute_rest_days_for_match(finished, fx["home_team_id"], fx["away_team_id"], fx["kickoff_utc"])
         pred = predict_match_distribution(
-            hs, aws, league_avg, home_adv_log, rho=rho, xg_available=xg_available
+            hs,
+            aws,
+            league_avg,
+            home_adv_log,
+            rho=rho,
+            xg_available=xg_available,
+            elo_weight=elo_w,
+            rest_days_diff=rest_diff,
         )
         conn.execute(
             """INSERT INTO predictions (
@@ -308,12 +319,16 @@ def get_standings(conn: sqlite3.Connection) -> List[Dict[str, Any]]:
             a["xg_against"] += float(m["h_xg"])
             a["xg_count"] += 1
 
+    finished_for_elo = [dict(r) for r in finished]
+    elo_map = compute_elo_ratings(finished_for_elo, list(teams.keys()))
+
     rows = []
     for row in table.values():
         row["gd"] = row["gf"] - row["ga"]
         row["form"] = row["form"][-5:]
         row["xg_for"] = round(row["xg_for"], 2) if row["xg_count"] > 0 else None
         row["xg_against"] = round(row["xg_against"], 2) if row["xg_count"] > 0 else None
+        row["elo_rating"] = round(elo_map.get(row["team_id"], 1500.0), 1)
         rows.append(row)
 
     rows.sort(key=lambda r: (r["points"], r["gd"], r["gf"]), reverse=True)
@@ -621,12 +636,13 @@ def predict_custom_pair(conn: sqlite3.Connection, home_team_id: str, away_team_i
         ha_log,
         rho=rho,
         xg_available=xg_avail,
+        elo_weight=0.14,
     )
     return {
         "prediction": {
             **pred,
-            "version_tag": mv["version_tag"] if mv else "v1.2-poisson-dc",
-            "algorithm": mv["algorithm"] if mv else "Poisson + Dixon-Coles",
+            "version_tag": mv["version_tag"] if mv else "v1.3-elo-poisson-dc",
+            "algorithm": mv["algorithm"] if mv else "Time-Decayed Poisson + Dixon-Coles + Elo",
         },
         "home_team": home_detail,
         "away_team": away_detail,
@@ -890,10 +906,37 @@ def get_methodology(conn: sqlite3.Connection) -> Dict[str, Any]:
         m["calibration"] = json.loads(m.pop("calibration_json", "[]"))
     sources = [dict(r) for r in conn.execute("SELECT * FROM source_references").fetchall()]
     syncs = [dict(r) for r in conn.execute("SELECT * FROM provider_syncs ORDER BY completed_at DESC LIMIT 5").fetchall()]
+
+    team_ids = [r["id"] for r in conn.execute("SELECT id FROM teams").fetchall()]
+    finished = _fetch_finished_matches_for_model(conn)
+    backtest = run_chronological_backtest(finished, team_ids, warmup_matchweek=3, xg_weight=0.55)
+    strengths, _, _, _ = fit_team_strengths(finished, team_ids, xg_weight=0.55)
+    teams_map = {r["id"]: dict(r) for r in conn.execute("SELECT id, short_name, tla, primary_color FROM teams").fetchall()}
+    elo_rankings = sorted(
+        [
+            {
+                "team_id": tid,
+                "short_name": teams_map[tid]["short_name"],
+                "tla": teams_map[tid]["tla"],
+                "primary_color": teams_map[tid]["primary_color"],
+                "elo_rating": round(s.elo_rating, 1),
+                "attack_log": round(s.attack_log, 3),
+                "defense_log": round(s.defense_log, 3),
+                "matches_played": s.matches_played,
+            }
+            for tid, s in strengths.items()
+            if tid in teams_map
+        ],
+        key=lambda x: x["elo_rating"],
+        reverse=True,
+    )
+
     return {
         "models": models,
         "sources": sources,
         "recent_syncs": syncs,
+        "model_comparison": backtest.get("model_comparison", []),
+        "elo_rankings": elo_rankings,
         "reference_inspiration": {
             "repo": "https://github.com/SUYOGRAGHAV556/epl-league-predictor-",
             "reusable_ideas": [
@@ -910,7 +953,7 @@ def get_methodology(conn: sqlite3.Connection) -> Dict[str, Any]:
             "Poisson + Dixon-Coles models scorelines independently apart from 0-0 / 1-0 / 0-1 / 1-1 correlation; red cards and weather are not modeled unless observed.",
             "When xG/xGA is absent from a connected provider (such as ESPN public eng.1 or football-data.org free tier), the engine falls back to goals-based estimation and lowers confidence.",
             "Free-tier public APIs omit event-level player pass tracking; passing network graphs are only shown when explicitly running in labeled Demo Passing Mode.",
-            "Animated 3D passing paths, pressing traps, and match-flow timelines are schematic analyst illustrations, not optical tracking data.",
+            "Animated 3D passing paths, pressing traps, 3D match simulations, and match-flow timelines are schematic analyst illustrations, not optical tracking data.",
         ],
     }
 
@@ -1138,5 +1181,118 @@ def get_team_comparison(
             "splits": _compute_team_split_metrics(conn, away_team_id),
         },
     }
+
+
+def get_season_context(conn: sqlite3.Connection) -> Dict[str, Any]:
+    """Returns calibrated club parameters, standings, and all season fixtures for Monte Carlo simulation and historical analysis."""
+    standings = get_standings(conn)
+    team_ids = [r["team_id"] for r in standings]
+    finished = _fetch_finished_matches_for_model(conn)
+    strengths, league_avg, ha_log, xg_avail = fit_team_strengths(finished, team_ids, xg_weight=0.55)
+    mv = conn.execute("SELECT dixon_coles_rho FROM model_versions LIMIT 1").fetchone()
+    rho = float(mv["dixon_coles_rho"]) if mv else -0.075
+
+    team_params = {}
+    for row in standings:
+        tid = row["team_id"]
+        st = strengths.get(tid)
+        team_params[tid] = {
+            **row,
+            "attack_log": round(st.attack_log, 4) if st else 0.0,
+            "defense_log": round(st.defense_log, 4) if st else 0.0,
+            "recent_form_log": round(st.recent_form_log, 4) if st else 0.0,
+            "elo_rating": round(st.elo_rating, 1) if st else 1500.0,
+        }
+
+    all_fixtures = conn.execute(
+        """
+        SELECT f.id, f.matchweek, f.kickoff_utc, f.status, f.home_team_id, f.away_team_id,
+               f.home_goals, f.away_goals,
+               ht.short_name AS home_short, ht.tla AS home_tla, ht.primary_color AS home_color,
+               at.short_name AS away_short, at.tla AS away_tla, at.primary_color AS away_color,
+               p.home_xg, p.away_xg, p.prob_home, p.prob_draw, p.prob_away
+        FROM fixtures f
+        JOIN teams ht ON ht.id = f.home_team_id
+        JOIN teams at ON at.id = f.away_team_id
+        LEFT JOIN predictions p ON p.fixture_id = f.id
+        ORDER BY f.matchweek ASC, f.kickoff_utc ASC
+        """
+    ).fetchall()
+
+    return {
+        "status": get_data_status(conn),
+        "league_avg": round(league_avg, 4),
+        "home_adv_log": round(ha_log, 4),
+        "rho": rho,
+        "elo_weight": 0.14,
+        "xg_available": xg_avail,
+        "teams": list(team_params.values()),
+        "fixtures": [dict(r) for r in all_fixtures],
+    }
+
+
+def get_analyst_context(conn: sqlite3.Connection) -> Dict[str, Any]:
+    """Compact grounded context snapshot for the server-side Gemini Football Analyst."""
+    status = get_data_status(conn)
+    standings = get_standings(conn)
+    upcoming = list_fixtures(conn, status="SCHEDULED", limit=15)["items"]
+    recent_finished = list_fixtures(conn, status="FINISHED", limit=150)["items"][-12:]
+    managers = list_managers(conn)
+    mv = conn.execute(
+        "SELECT version_tag, algorithm, brier_score, log_loss, sample_matches FROM model_versions LIMIT 1"
+    ).fetchone()
+    return {
+        "status": status,
+        "model": dict(mv) if mv else None,
+        "standings_top_10": [
+            {
+                "pos": r["position"],
+                "club": r["short_name"],
+                "tla": r["tla"],
+                "p": r["played"],
+                "w": r["won"],
+                "d": r["drawn"],
+                "l": r["lost"],
+                "gd": r["gd"],
+                "pts": r["points"],
+                "elo": r.get("elo_rating", 1500),
+                "form": "".join(r["form"]),
+            }
+            for r in standings
+        ],
+        "upcoming_fixtures": [
+            {
+                "id": fx["id"],
+                "mw": fx["matchweek"],
+                "home": fx["home_short"],
+                "away": fx["away_short"],
+                "home_xg": fx["home_xg"],
+                "away_xg": fx["away_xg"],
+                "p_h": fx["prob_home"],
+                "p_d": fx["prob_draw"],
+                "p_a": fx["prob_away"],
+            }
+            for fx in upcoming
+        ],
+        "recent_results": [
+            {
+                "mw": fx["matchweek"],
+                "home": fx["home_short"],
+                "away": fx["away_short"],
+                "score": f"{fx['home_goals']}-{fx['away_goals']}",
+            }
+            for fx in recent_finished
+        ],
+        "managers": [
+            {
+                "club": m["team_short"],
+                "manager": m["name"],
+                "system": m["base_formation"],
+                "press": m["pressing_intensity_idx"],
+            }
+            for m in managers
+        ],
+    }
+
 
 

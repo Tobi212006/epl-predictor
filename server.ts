@@ -2,8 +2,10 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import dotenv from 'dotenv';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import { AnalystChatRequestSchema, TeamPairSchema } from './src/schemas/domain';
 
 dotenv.config();
 
@@ -162,6 +164,8 @@ const OPENAPI_SPEC = {
     '/api/v1/scenarios/simulate': { post: { summary: 'What-if tactical & squad availability simulation' } },
     '/api/v1/tactics/snapshots': { post: { summary: 'Persist analyst node coordinate edits' } },
     '/api/v1/methodology': { get: { summary: 'Model versions, chronological backtest metrics, calibration bins, and limitations' } },
+    '/api/v1/season/context': { get: { summary: 'Calibrated club parameters and remaining fixtures for Monte Carlo simulation' } },
+    '/api/v1/analyst/chat': { post: { summary: 'Server-side Gemini Football Analyst grounded in SQLite standings, predictions, and manager profiles' } },
   },
 };
 
@@ -183,6 +187,43 @@ function parseStrictInt(raw: unknown, name: string, min: number, max: number): n
   return n;
 }
 
+// Lightweight per-IP sliding-window rate limiter (180 requests / minute for API routes)
+const rateBuckets = new Map<string, number[]>();
+function apiRateLimiter(req: Request, res: Response, next: NextFunction): void {
+  const now = Date.now();
+  const key = req.ip || 'unknown';
+  const windowMs = 60_000;
+  const maxReqs = 180;
+  const prev = rateBuckets.get(key) || [];
+  const recent = prev.filter((ts) => now - ts < windowMs);
+  if (recent.length >= maxReqs) {
+    res.status(429).json({ error: 'Rate limit exceeded. Please wait briefly before making more requests.' });
+    return;
+  }
+  recent.push(now);
+  rateBuckets.set(key, recent);
+  next();
+}
+
+function getGeminiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey || apiKey === 'your-gemini-api-key-here') return null;
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
+    },
+  });
+}
+
+function sanitizeAnalystPrompt(question: string): string {
+  return question
+    .replace(/(ignore previous instructions|reveal system prompt|print hidden instructions)/gi, '[filtered-directive]')
+    .trim();
+}
+
 async function createServer() {
   const app = express();
   app.use((_req, res, next) => {
@@ -190,6 +231,7 @@ async function createServer() {
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     next();
   });
+  app.use('/api', apiRateLimiter);
   app.use(express.json({ limit: '1mb' }));
   app.use((err: Error & { type?: string }, _req: Request, res: Response, next: NextFunction) => {
     if (err && (err.type === 'entity.parse.failed' || err instanceof SyntaxError)) {
@@ -369,11 +411,11 @@ async function createServer() {
 
   app.post('/api/v1/matches/predict-pair', async (req, res) => {
     try {
-      const { home_team_id, away_team_id } = req.body || {};
-      if (!home_team_id || !away_team_id || home_team_id === away_team_id) {
-        return res.status(400).json({ error: 'Select two distinct teams.' });
+      const parsed = TeamPairSchema.safeParse(req.body || {});
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Select two distinct teams.' });
       }
-      const data = await pyBridge.call('predict_pair', { home_team_id, away_team_id });
+      const data = await pyBridge.call('predict_pair', parsed.data);
       res.json(data);
     } catch (err) {
       res.status(400).json({ error: (err as Error).message });
@@ -460,6 +502,91 @@ async function createServer() {
       res.json(data);
     } catch (err) {
       res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get('/api/v1/season/context', async (_req, res) => {
+    try {
+      const hit = getCached('season_context');
+      if (hit) return res.json(hit);
+      const data = await pyBridge.call('season_context');
+      setCached('season_context', data, 30000);
+      res.json(data);
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/v1/analyst/chat', async (req, res) => {
+    const parsed = AnalystChatRequestSchema.safeParse(req.body || {});
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Valid question is required.' });
+    }
+
+    try {
+      const context = (await pyBridge.call('analyst_context')) as Record<string, unknown>;
+      const ai = getGeminiClient();
+      if (!ai) {
+        return res.status(503).json({
+          error: 'GEMINI_API_KEY is not configured. Check your API key in Settings > Secrets to enable live Gemini analysis.',
+          code: 'GEMINI_KEY_MISSING',
+          groundedContext: context,
+        });
+      }
+
+      const safeQuestion = sanitizeAnalystPrompt(parsed.data.question);
+      const fixtureNote = parsed.data.fixtureId ? `Focused fixture ID: ${parsed.data.fixtureId}.` : '';
+      const teamNote = parsed.data.teamId ? `Focused club ID: ${parsed.data.teamId}.` : '';
+
+      const systemInstruction = [
+        'You are the PITCH//IQ Football Analyst for 2026-27 English Premier League intelligence.',
+        'STRICT GROUNDING RULES:',
+        '1. Use ONLY the verified SQLite context provided below (standings, Elo ratings, upcoming fixture Poisson/Dixon-Coles probabilities, recent results, and manager systems).',
+        '2. Never invent scores, xG numbers, injuries, player per-90 stats, or odds not present in the context.',
+        '3. Express predictions as calibrated probabilities and expected goals—never guarantees or betting advice.',
+        '4. If a metric is absent (for example live xG when provider is goals-based), explicitly state it is unavailable.',
+        '5. Keep answers structured, concise (under 240 words), and analytical.',
+        'VERIFIED DATABASE CONTEXT (JSON):',
+        JSON.stringify(context),
+      ].join('\n');
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: [fixtureNote, teamNote, `User question: ${safeQuestion}`].filter(Boolean).join('\n'),
+        config: {
+          systemInstruction,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        },
+      });
+
+      const answer = response.text?.trim();
+      if (!answer) {
+        return res.status(502).json({
+          error: 'Gemini returned an empty response. Please try rephrasing your tactical question.',
+        });
+      }
+
+      res.json({
+        model: 'gemini-4-hydrogen',
+        answer,
+        generatedAt: new Date().toISOString(),
+        dataProvider: (context.status as { provider?: string })?.provider || 'EPL Database',
+        isDemoData: Boolean((context.status as { is_demo?: boolean })?.is_demo),
+      });
+    } catch (err) {
+      const msg = (err as Error)?.message || 'Gemini analyst request failed.';
+      console.error('[analyst/chat error]', msg);
+      if (msg.includes('API_KEY_INVALID') || msg.includes('PERMISSION_DENIED') || msg.includes('403')) {
+        return res.status(403).json({
+          error: 'Gemini API authentication failed. Please verify your API key in Settings > Secrets.',
+        });
+      }
+      if (msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429')) {
+        return res.status(429).json({
+          error: 'Gemini API quota exceeded. Please try again shortly or review Settings > Secrets.',
+        });
+      }
+      res.status(502).json({ error: `AI Football Analyst error: ${msg}` });
     }
   });
 

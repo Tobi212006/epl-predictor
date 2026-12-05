@@ -1,45 +1,46 @@
-# EPL Tactical Intelligence
+# PITCH//IQ — EPL Tactical Intelligence (`2.0`)
 
-**Read the game. Model the outcome.**
+**Football. Decoded.**
 
-A 2026–27 English Premier League probabilistic match predictor and interactive tactical analysis studio. Built with React 19, TypeScript, Tailwind CSS v4, Three.js / React Three Fiber, Motion, Recharts, Express (`server.ts`), SQLite, and a Python 3.10 statistical prediction engine.
-
----
-
-## Core Architecture
-
-- **Quantitative Python Engine (`backend/model_engine.py`)**:
-  - Iterative opponent-adjusted log-linear Poisson attack/defense strengths with Bayesian sample-size shrinkage (`k = 6.0`).
-  - Optional xG/xGA blending (`xg_weight = 0.55`) **only** when verified xG data exists for both clubs; otherwise falls back automatically to **goals-based estimation** with lowered confidence (never fabricates xG).
-  - Joint Poisson score grid (`0..8` goals + analytical tail handling) with chronologically validated **Dixon–Coles** low-score correlation adjustment (`rho = -0.075`).
-  - Strictly causal walk-forward backtesting (no future matchweek leakage), computing **Brier Score**, **Multi-class Log Loss**, empirical baseline comparison, and **5-bin Reliability Calibration**.
-- **Formation & Passing Analysis (`src/components/pitch/FormationPassingPanel.tsx` & `backend/tactical_builder.py`)**:
-  - Supports Home / Away team switching and tactical formation templates (`4-3-3`, `4-2-3-1`, `3-5-2`, `4-4-2`, `3-4-2-1`, `3-2-5`, `4-1-4-1`, `5-3-2`).
-  - Interactive player selection isolates a single player's passing connections and computes partner breakdown metrics (`Attempted`, `Completed`, `Completion %`, `Key Passes`, `Top Partners`), with pass-type filters (`All passes`, `Completed`, `Incomplete`, `Key passes`).
-  - **Honest Live vs. Demo Separation**: Live public APIs do not expose event-level pass tracking. In live mode, `GET /api/v1/matches/:id/passing` defaults to `data_mode: "unavailable_in_live_feed"`, shows observed team boxscore totals where available, and lets the user explicitly opt into **Load Sample Demo Passing Data** (strictly badged `Demo Sample · Not Live Match Data`).
-- **3D Tactical Theatre & 2D SVG Fallback (`src/components/pitch/`)**:
-  - Three.js / React Three Fiber pitch with procedural turf texture, vector pitch lines, composite 3D player tokens, damped phase morphing (`Base`, `In Possession`, `Out of Possession`, `Attack Transition`, `Defensive Transition`), camera presets, Analyst Node Editor, and JSON/SVG/PNG diagram export, with automatic fallback to `PitchFallback2D`.
-- **Normalized Persistence (`backend/schema.sql`)**:
-  - 14 SQLite tables (`seasons`, `teams`, `players`, `managers`, `manager_appointments`, `fixtures`, `match_team_stats`, `player_availability`, `tactical_profiles`, `tactical_snapshots`, `source_references`, `model_versions`, `predictions`, `provider_syncs`).
+A 2026–27 English Premier League probabilistic prediction engine, Monte Carlo season simulator, 3D match arena, and interactive tactical workspace. Built with **React 19**, **TypeScript**, **Tailwind CSS v4**, **Three.js / React Three Fiber**, **Recharts**, **Zustand**, **Zod**, **Express (`server.ts`)**, **SQLite**, and a **Python 3.10** quantitative prediction backend.
 
 ---
 
-## Running Locally
+## Core Workspaces
+
+| Route | Workspace | Capability |
+| :--- | :--- | :--- |
+| `/` | **Command Center** | Procedural 3D Night Stadium Hero (with WebGL/2D fallback), collapsible matchweek slate selector, live EPL standings, form strip, and tactical quick-links |
+| `/match-center/:fixtureId?` | **Match Center** | 1X2 probabilities (`1.0000` normalized), Over/Under 2.5, BTTS, expected goals, top scoreline matrix, feature attribution, observed boxscores, and passing network inspection |
+| `/predictions` | **Prediction Engine** | Custom Head-to-Head Matchup Prediction Calculator (`POST /api/v1/matches/predict-pair`) plus filterable 38-matchweek fixture cards |
+| `/tactical-lab` | **Tactical Lab** | 3D/2D tactical formation pitch, 9 interactive shape/pressing/tempo sliders, SVG Pass/Run/Press sketching, baseline vs custom deltas, and Zod-validated JSON + URL sharing |
+| `/simulation` | **3D Match Arena** | Deterministic seeded (`Mulberry32`) 90-minute simulation in Three.js/R3F + 2D pitch fallback, 5 camera presets, broadcast HUD, and conditional match-flow scenarios |
+| `/clubs` | **Club Intelligence** | All 20 2026–27 EPL clubs, home/away splits, head-to-head club comparator, manager DNA tactics, and What-If availability gating |
+| `/players` | **Player Analytics** | Club-filtered 2026–27 ESPN rosters sorted by shirt number, attacking share, and defensive impact (`GK/DEF/MID/FWD`) |
+| `/season-simulator` | **Season Simulator** | Dedicated Web Worker running `500–2500` seeded Monte Carlo simulations across remaining EPL fixtures with 20x20 finish probability heatmap |
+| `/historical` | **Historical Analysis** | Completed `FINISHED` matchweek goal trends, 1X2 venue distributions, attack-vs-defense scatter plots, and Club Elo table |
+| `/analyst` | **AI Football Analyst** | Server-side `@google/genai` (`gemini-4-hydrogen`) analyst strictly grounded in live SQLite standings, Elo, predictions, and manager profiles |
+| `/model-performance` | **Model Performance** | Walk-forward out-of-sample benchmark (`Pure Poisson`, `Dixon-Coles`, `Elo + Dixon-Coles Hybrid`), Brier score, log loss, reliability bins, and Elo power rankings |
+| `/settings` | **Settings & Feed** | WebGL graphics tier (`ultra | high | balanced | low | reduced_motion`), Focus Club, default simulation seed, followed clubs, and feed refresh |
+
+---
+
+## Local Development
 
 ```bash
-# 1. Install dependencies
+# 1. Install JavaScript dependencies
 npm install
 
-# 2. Copy environment configuration
+# 2. Copy environment configuration (configure optional keys in .env)
 cp .env.example .env
 
 # 3. Start full-stack dev server (Express + Vite + Python RPC engine on port 3000)
 npm run dev
 
-# 4. Run test suites (Vitest + Python unittest)
+# 4. Run automated tests (Vitest + Python unittest)
 npm test
 
-# 5. Typecheck & production build
+# 5. Typecheck, build production bundle, and start server
 npm run lint
 npm run build
 npm start
@@ -47,32 +48,27 @@ npm start
 
 ### Environment Variables (`.env`)
 
-- `DATA_PROVIDER`: `"auto"` (default, uses `espn-live` or `football-data` if key is set), `"espn-live"`, `"football-data"`, `"openfootball"`, or `"demo"`.
-- `FOOTBALL_DATA_API_KEY`: Optional API token from [football-data.org](https://www.football-data.org/) for `DATA_PROVIDER="football-data"`.
+- `GEMINI_API_KEY`: Server-side API key used exclusively by `POST /api/v1/analyst/chat` (`@google/genai` `gemini-4-hydrogen`). Never exposed to the browser.
+- `DATA_PROVIDER`: `"auto"` (default, prioritizes live `espn-live` feed), `"espn"`, `"football-data"`, or `"demo"`.
+- `FOOTBALL_DATA_API_KEY`: Optional token from [football-data.org](https://www.football-data.org/) for `DATA_PROVIDER="football-data"`.
 - `DATABASE_PATH`: Path to SQLite database file (default `./data/epl_tactical.db`).
 - `ADMIN_API_TOKEN`: Optional bearer token protecting tactical snapshot edits and manual data refresh endpoints.
 
 ---
 
-## Data Providers & Free-Tier API Limitations
+## Downloading, Exporting & Publishing
 
-1. **ESPN Public EPL Feed (`eng.1`)**: Zero-key live scores, standings, 380 fixtures, match clock, and team boxscore totals (`shots`, `shots_on_target`, `corners`, `possession_pct`) for finished/live fixtures where reported. Does **not** provide xG or event-level player pass coordinates.
-2. **football-data.org v4 Free Tier**:
-   - **Rate limit**: 10 requests/minute (`HTTP 429` if exceeded).
-   - **Coverage**: 12 free-tier competitions, current season only, delayed scores.
-   - **Missing data**: Free tier does **not** include match stats, lineups, xG/xGA, or player-to-player pass tracking, and requires attribution to football-data.org.
-   - When connected, the engine automatically sets `xg_available = false` and runs in transparent `goals_based_fallback` mode.
+- **Download Source Code**: In AI Studio, use the project **Download / Export** menu to export the full repository ZIP (including `src/`, `backend/`, `server.ts`, `package.json`, and `Dockerfile`).
+- **Deploy / Publish in AI Studio**: Configure `GEMINI_API_KEY` (and optional `FOOTBALL_DATA_API_KEY`) under **Settings -> Secrets**, then click **Deploy / Share** in AI Studio.
+- **Self-Hosted Docker / Node Deployment**:
+  1. Ensure **Node.js 20+** and **Python 3.10+** are present in the container (`Dockerfile` includes both).
+  2. Run `npm install && npm run build`.
+  3. Set environment variables (`NODE_ENV=production`, `PORT=3000`, `GEMINI_API_KEY`, `DATABASE_PATH`) and start with `npm start`.
 
 ---
 
-## Reference Repository Attribution & Methodology Notes
+## Truth & Calibration Commitments
 
-Inspired by concepts from [`SUYOGRAGHAV556/epl-league-predictor-`](https://github.com/SUYOGRAGHAV556/epl-league-predictor-):
-- **Reused concepts**: Strictly causal chronological matchweek splitting, walk-forward calibration/Brier/log-loss evaluation, and clear separation between synthetic demo data and real feeds.
-- **Adapted / Not reused**: Replaced local CSV/joblib scripts with a real-time SQLite + Python RPC engine; excluded unvalidated numeric tactical bonuses so formation choices update tactical diagrams without fabricating probability changes.
-
-## Known Limitations
-
-- Predictions are **probabilistic estimates** derived from historical team scoring/conceding rates and recency weighting, not guaranteed outcomes.
-- Poisson + Dixon–Coles models `(0,0), (1,0), (0,1), (1,1)` correlation; mid-game red cards and weather are not modeled unless observed.
-- Animated passing lanes, pressing triggers, 90-minute match-flow timelines, and demo passing matrices are **schematic illustrations / labeled demo samples**, not observed optical player tracking data.
+- Probabilities strictly sum to `1.0000` across `1X2` (`prob_home + prob_draw + prob_away`) and `1.0000` across `Over/Under 2.5`.
+- When official xG is absent from free live feeds (`ESPN eng.1` or `football-data.org` free tier), the backend runs honest **goals-based fallback** estimation and lowers prediction confidence rather than fabricating xG or optical tracking metrics.
+- See [ARCHITECTURE.md](./ARCHITECTURE.md), [MODEL_CARD.md](./MODEL_CARD.md), and [DATA_SOURCES.md](./DATA_SOURCES.md) for full details.

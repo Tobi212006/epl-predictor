@@ -19,19 +19,19 @@ export const DataFreshnessStrip: React.FC<DataFreshnessStripProps> = ({
 }) => {
   if (isLoading) {
     return (
-      <div className="h-9 w-full max-w-xl rounded-lg bg-[#1B2732] border border-[#34424E] animate-pulse" aria-label="Loading data freshness" />
+      <div className="h-9 w-full max-w-xl rounded-lg bg-[#15243A] border border-[#253650]" aria-label="Loading data freshness" />
     );
   }
 
   if (error) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#1B2732] border border-[#F87171]/45 px-4 py-2.5 text-xs text-[#F87171]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#15243A] border border-[#EF4444]/45 px-4 py-2.5 text-xs text-[#EF4444]">
         <span>Backend unavailable: {error.message}. Verify API server on port 3000.</span>
         {onRefresh && (
           <button
             type="button"
             onClick={onRefresh}
-            className="px-3 py-1 rounded-lg bg-[#141E28] border border-[#34424E] text-[#F4F7F5] hover:border-[#63E6A5]"
+            className="px-3 py-1 rounded-lg bg-[#0F1A2B] border border-[#253650] text-[#F4F7FA] hover:border-[#C6FF38]"
           >
             Retry
           </button>
@@ -52,13 +52,13 @@ export const DataFreshnessStrip: React.FC<DataFreshnessStripProps> = ({
     : 'Unknown';
 
   const stateColor = status.is_demo
-    ? 'text-[#FBBF24]'
+    ? 'text-[#F59E0B]'
     : status.status === 'error'
-    ? 'text-[#F87171]'
-    : 'text-[#63E6A5]';
+    ? 'text-[#EF4444]'
+    : 'text-[#C6FF38]';
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#34424E] pb-3 text-xs text-[#A5B2BD] tabular-nums">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#253650] pb-3 text-xs text-[#94A3B8] tabular-nums">
       <div className="flex flex-wrap items-center gap-2">
         <span className={`font-semibold ${stateColor}`}>
           {status.is_demo ? 'Synthetic Demo Mode' : 'Live Provider Feed'}
@@ -78,9 +78,9 @@ export const DataFreshnessStrip: React.FC<DataFreshnessStripProps> = ({
           type="button"
           onClick={onRefresh}
           disabled={isRefreshing}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1B2732] hover:bg-[#233240] border border-[#63E6A5]/35 text-xs text-[#F4F7F5] whitespace-nowrap shrink-0 min-h-[36px] transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#15243A] hover:bg-[#1E324F] border border-[#C6FF38]/35 text-xs text-[#F4F7FA] whitespace-nowrap shrink-0 min-h-[36px] transition-colors"
         >
-          <RefreshCw className={`w-3.5 h-3.5 text-[#63E6A5] ${isRefreshing ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 text-[#C6FF38] ${isRefreshing ? 'animate-spin' : ''}`} />
           {isRefreshing ? 'Syncing...' : 'Sync Feed'}
         </button>
       )}
@@ -94,7 +94,7 @@ export const LoadingSkeleton: React.FC<{ rows?: number; height?: string }> = ({
 }) => (
   <div className="flex flex-col gap-2.5" aria-busy="true" aria-label="Loading content">
     {Array.from({ length: rows }).map((_, i) => (
-      <div key={i} className={`${height} w-full rounded-xl bg-[#1B2732] border border-[#34424E] animate-pulse`} />
+      <div key={i} className={`${height} w-full rounded-xl bg-[#15243A]/75 border border-[#253650]`} />
     ))}
   </div>
 );
@@ -105,14 +105,14 @@ export const EmptyState: React.FC<{
   actionLabel?: string;
   onAction?: () => void;
 }> = ({ title, description, actionLabel, onAction }) => (
-  <div className="rounded-xl border border-[#34424E] bg-[#1B2732] p-8 text-center">
-    <h3 className="font-display text-base font-semibold text-[#F4F7F5]">{title}</h3>
-    <p className="mt-1.5 text-sm text-[#A5B2BD] max-w-md mx-auto">{description}</p>
+  <div className="rounded-xl border border-[#253650] bg-[#15243A] p-8 text-center">
+    <h3 className="font-display text-base font-semibold text-[#F4F7FA]">{title}</h3>
+    <p className="mt-1.5 text-sm text-[#94A3B8] max-w-md mx-auto">{description}</p>
     {actionLabel && onAction && (
       <button
         type="button"
         onClick={onAction}
-        className="mt-4 px-4 py-2 rounded-lg bg-[#63E6A5] text-[#0D131A] text-xs font-bold hover:opacity-90"
+        className="mt-4 px-4 py-2 rounded-lg bg-[#C6FF38] text-[#080D16] text-xs font-bold hover:opacity-90"
       >
         {actionLabel}
       </button>

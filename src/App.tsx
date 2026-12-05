@@ -16,6 +16,11 @@ import { MatchFlowPage } from './pages/MatchFlowPage';
 import { WhatIfLabPage } from './pages/WhatIfLabPage';
 import { MethodologyPage } from './pages/MethodologyPage';
 import { IntelligencePage } from './pages/IntelligencePage';
+import { PlayersPage } from './pages/PlayersPage';
+import { SeasonSimulatorPage } from './pages/SeasonSimulatorPage';
+import { HistoricalAnalysisPage } from './pages/HistoricalAnalysisPage';
+import { AnalystPage } from './pages/AnalystPage';
+import { SettingsPage } from './pages/SettingsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -36,20 +41,29 @@ const AnimatedRoutes: React.FC = () => {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -6 }}
-        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
       >
         <Routes location={location}>
           <Route path="/" element={<OverviewPage />} />
-          <Route path="/fixtures" element={<FixturesPage />} />
           <Route path="/match-center" element={<MatchCenterPage />} />
           <Route path="/match-center/:fixtureId" element={<MatchCenterPage />} />
+          <Route path="/predictions" element={<FixturesPage />} />
+          <Route path="/fixtures" element={<FixturesPage />} />
           <Route path="/tactical-lab" element={<TacticalLabPage />} />
+          <Route path="/simulation" element={<MatchFlowPage />} />
+          <Route path="/match-flow" element={<MatchFlowPage />} />
+          <Route path="/clubs" element={<IntelligencePage />} />
+          <Route path="/intelligence" element={<IntelligencePage />} />
           <Route path="/manager-dna" element={<ManagerDNAPage />} />
           <Route path="/manager-clash" element={<ManagerClashPage />} />
-          <Route path="/match-flow" element={<MatchFlowPage />} />
           <Route path="/what-if" element={<WhatIfLabPage />} />
-          <Route path="/intelligence" element={<IntelligencePage />} />
+          <Route path="/players" element={<PlayersPage />} />
+          <Route path="/season-simulator" element={<SeasonSimulatorPage />} />
+          <Route path="/historical" element={<HistoricalAnalysisPage />} />
+          <Route path="/analyst" element={<AnalystPage />} />
+          <Route path="/model-performance" element={<MethodologyPage />} />
           <Route path="/methodology" element={<MethodologyPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </motion.div>

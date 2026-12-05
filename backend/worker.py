@@ -17,6 +17,7 @@ from backend.providers import sync_provider_data
 from backend.repository import (
     compute_manager_clash,
     ensure_initialized,
+    get_analyst_context,
     get_connection,
     get_data_status,
     get_manager_tactics,
@@ -24,6 +25,7 @@ from backend.repository import (
     get_match_passing_analysis,
     get_match_prediction_bundle,
     get_methodology,
+    get_season_context,
     get_standings,
     get_team_comparison,
     get_team_detail,
@@ -114,6 +116,10 @@ def handle_action(conn, action: str, params: Dict[str, Any]) -> Any:
         return save_tactical_snapshot(conn, params)
     if action == "methodology":
         return get_methodology(conn)
+    if action == "season_context":
+        return get_season_context(conn)
+    if action == "analyst_context":
+        return get_analyst_context(conn)
     raise ValueError(f"Unknown action: {action}")
 
 

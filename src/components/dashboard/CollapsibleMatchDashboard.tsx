@@ -94,10 +94,10 @@ export const CollapsibleMatchDashboard: React.FC<CollapsibleMatchDashboardProps>
   return (
     <section
       aria-label="Collapsible Tactical Matchday Dashboard"
-      className="rounded-2xl border border-[#34424E] bg-[#141E28] overflow-hidden shadow-[0_18px_50px_rgba(6,10,16,0.5)]"
+      className="rounded-2xl border border-[#253650] bg-[#0F1A2B] overflow-hidden shadow-[0_18px_50px_rgba(4,7,13,0.55)]"
     >
       {/* Persistent Open / Close Header Strip */}
-      <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-[#34424E] bg-[#1B2732]">
+      <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-[#253650] bg-[#15243A]">
         <div className="flex items-center gap-3">
           <SoccerBallEmblem size={26} />
           <div>
@@ -136,8 +136,8 @@ export const CollapsibleMatchDashboard: React.FC<CollapsibleMatchDashboardProps>
             aria-expanded={isOpen}
             className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider min-h-[38px] transition-colors ${
               isOpen
-                ? 'bg-[#141E28] text-[#F4F7F5] border border-[#34424E] hover:border-[#63E6A5]'
-                : 'bg-[#63E6A5] text-[#0D131A] hover:opacity-90'
+                ? 'bg-[#0F1A2B] text-[#F4F7FA] border border-[#253650] hover:border-[#C6FF38]'
+                : 'bg-[#C6FF38] text-[#080D16] hover:opacity-90'
             }`}
           >
             {isOpen ? (
@@ -179,8 +179,8 @@ export const CollapsibleMatchDashboard: React.FC<CollapsibleMatchDashboardProps>
                     </p>
                   </div>
                   <Link
-                    to="/fixtures"
-                    className="px-4 py-1.5 rounded-lg border border-[#34424E] bg-[#1B2732] text-xs font-semibold text-[#F4F7F5] hover:bg-[#63E6A5] hover:text-[#0D131A] hover:border-[#63E6A5] transition-colors whitespace-nowrap"
+                    to="/predictions"
+                    className="px-4 py-1.5 rounded-lg border border-[#253650] bg-[#15243A] text-xs font-semibold text-[#F4F7FA] hover:bg-[#C6FF38] hover:text-[#080D16] hover:border-[#C6FF38] transition-colors whitespace-nowrap"
                   >
                     See All
                   </Link>
@@ -250,7 +250,7 @@ export const CollapsibleMatchDashboard: React.FC<CollapsibleMatchDashboardProps>
                               : `MW ${fx.matchweek}`}
                           </span>
                           <span className="text-[#34424E]" aria-hidden="true">·</span>
-                          <span className={fx.status === 'LIVE' ? 'text-[#F87171]' : fx.status === 'FINISHED' ? 'text-[#C084FC]' : 'text-[#A5B2BD] font-normal'}>
+                          <span className={fx.status === 'LIVE' ? 'text-[#EF4444]' : fx.status === 'FINISHED' ? 'text-[#00D9FF]' : 'text-[#94A3B8] font-normal'}>
                             {fx.status === 'LIVE'
                               ? `LIVE ${fx.live_clock || ''}`.trim()
                               : fx.status === 'FINISHED'
@@ -425,10 +425,7 @@ export const CollapsibleMatchDashboard: React.FC<CollapsibleMatchDashboardProps>
                   <table className="w-full text-left border-collapse text-xs sm:text-sm tabular-nums">
                     <thead>
                       <tr
-                        className="border-b border-[#34424E] text-[#A5B2BD] text-xs"
-                        style={{
-                          background: 'linear-gradient(90deg, rgba(56, 0, 60, 0.45) 0%, #1B2732 45%, #1B2732 100%)',
-                        }}
+                        className="border-b border-[#253650] text-[#94A3B8] text-xs bg-[#15243A]"
                       >
                         <th className="py-3 px-3 font-medium">#</th>
                         <th className="py-3 px-3 font-medium">Club</th>

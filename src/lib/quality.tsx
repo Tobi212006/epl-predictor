@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { useAppStore } from '../stores/useAppStore';
 
 interface HardwareCapabilities {
   webglAvailable: boolean;
@@ -63,6 +64,7 @@ export function AppPreferencesProvider({ children }: { children: React.ReactNode
   const [webglFailed, setWebglFailed] = useState(false);
   const [selectedTeamId, setSelectedTeamId] = useState('arsenal');
   const [selectedFixtureId, setSelectedFixtureId] = useState('');
+  const graphicsQuality = useAppStore((s) => s.graphicsQuality);
   const [introSeen, setIntroSeen] = useState<boolean>(() => {
     try {
       return sessionStorage.getItem('epl_ti_intro_seen') === '1';
@@ -92,16 +94,18 @@ export function AppPreferencesProvider({ children }: { children: React.ReactNode
     setIntroSeen(false);
   };
 
-  // Always deliver full 3D premium theatre whenever WebGL is supported; fall back cleanly to 2D SVG only if unavailable or lost
+  const effectiveReducedMotion = caps.prefersReducedMotion || graphicsQuality === 'reduced_motion';
+
   const use3D = useMemo(() => {
     if (webglFailed || !caps.webglAvailable) return false;
+    if (graphicsQuality === 'low' || graphicsQuality === 'reduced_motion') return false;
     return true;
-  }, [caps.webglAvailable, webglFailed]);
+  }, [caps.webglAvailable, webglFailed, graphicsQuality]);
 
   const value: AppPreferencesContextValue = {
     use3D,
     isSoftwareGl: caps.isSoftwareGl,
-    prefersReducedMotion: caps.prefersReducedMotion,
+    prefersReducedMotion: effectiveReducedMotion,
     webglFailed,
     reportWebglFailed: () => setWebglFailed(true),
     selectedTeamId,
