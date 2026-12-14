@@ -231,6 +231,16 @@ async function createServer() {
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     next();
   });
+  app.use('/api', (req, res, next) => {
+    if (req.headers.origin === 'https://tobi212006.github.io') {
+      res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+      if (req.method === 'OPTIONS') { res.sendStatus(204); return; }
+    }
+    next();
+  });
   app.use('/api', apiRateLimiter);
   app.use(express.json({ limit: '1mb' }));
   app.use((err: Error & { type?: string }, _req: Request, res: Response, next: NextFunction) => {
