@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { AppPreferencesProvider } from './lib/quality';
@@ -72,18 +72,19 @@ const AnimatedRoutes: React.FC = () => {
 };
 
 export default function App() {
+  const Router = import.meta.env.VITE_API_BASE_URL ? HashRouter : BrowserRouter;
   return (
     <QueryClientProvider client={queryClient}>
       <AppPreferencesProvider>
         <MotionConfig reducedMotion="user">
           <ToastProvider>
-            <BrowserRouter>
+            <Router>
               <AppShell>
                 <ErrorBoundary>
                   <AnimatedRoutes />
                 </ErrorBoundary>
               </AppShell>
-            </BrowserRouter>
+            </Router>
           </ToastProvider>
         </MotionConfig>
       </AppPreferencesProvider>
