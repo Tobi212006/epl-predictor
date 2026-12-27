@@ -127,10 +127,21 @@ function setCached(key: string, data: unknown, ttlMs = 30000): void {
 
 function requireAdminToken(req: Request, res: Response, next: NextFunction): void {
   const configured = process.env.ADMIN_API_TOKEN?.trim();
+
+  // In production, never expose administrative mutations just because an
+  // operator forgot to configure the token. Local development remains
+  // convenient, but deployed environments fail closed.
   if (!configured) {
+    if (IS_PROD) {
+      res.status(503).json({
+        error: 'Administrative actions are disabled: configure ADMIN_API_TOKEN on the server.',
+      });
+      return;
+    }
     next();
     return;
   }
+
   const auth = req.headers.authorization || '';
   if (auth === `Bearer ${configured}`) {
     next();
