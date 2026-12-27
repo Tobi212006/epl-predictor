@@ -684,7 +684,8 @@ async function createServer() {
     // This is important on ephemeral hosts where a restart may restore an older
     // seed database. The public Settings refresh endpoint shares this in-flight job.
     pyBridge.call('data_status')
-      .then((status: { status?: string; last_sync_age_seconds?: number }) => {
+      .then((rawStatus) => {
+        const status = rawStatus as { status?: string; last_sync_age_seconds?: number };
         const age = status.last_sync_age_seconds;
         const needsRefresh = status.status !== 'fresh' || typeof age !== 'number' || age > 6 * 60 * 60;
         if (needsRefresh) return refreshProviderData('startup');
