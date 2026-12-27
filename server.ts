@@ -162,6 +162,19 @@ function refreshRateLimiter(req: Request, res: Response, next: NextFunction): vo
   next();
 }
 
+const liveTickWindows = new Map<string, number>();
+function liveTickRateLimiter(req: Request, res: Response, next: NextFunction): void {
+  const key = req.ip || 'unknown';
+  const now = Date.now();
+  const previous = liveTickWindows.get(key) || 0;
+  if (now - previous < 15_000) {
+    res.status(429).json({ error: 'Live score polling is limited to one request every 15 seconds.' });
+    return;
+  }
+  liveTickWindows.set(key, now);
+  next();
+}
+
 const OPENAPI_SPEC = {
   openapi: '3.1.0',
   info: {
@@ -321,7 +334,7 @@ async function createServer() {
     }
   });
 
-  app.post('/api/v1/data/live-tick', async (_req, res) => {
+  app.post('/api/v1/data/live-tick', liveTickRateLimiter, async (_req, res) => {
     try {
       const data = await pyBridge.call('live_tick');
       cache.clear();
