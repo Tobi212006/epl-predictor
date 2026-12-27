@@ -128,13 +128,12 @@ function setCached(key: string, data: unknown, ttlMs = 30000): void {
 function requireAdminToken(req: Request, res: Response, next: NextFunction): void {
   const configured = process.env.ADMIN_API_TOKEN?.trim();
 
-  // In production, never expose administrative mutations just because an
-  // operator forgot to configure the token. Local development remains
-  // convenient, but deployed environments fail closed.
+  // Tactical snapshot writes are privileged content changes. Never expose
+  // them in production when the server-side token is missing.
   if (!configured) {
     if (IS_PROD) {
       res.status(503).json({
-        error: 'Administrative actions are disabled: configure ADMIN_API_TOKEN on the server.',
+        error: 'Tactical snapshot editing is disabled: configure ADMIN_API_TOKEN on the server.',
       });
       return;
     }
@@ -148,6 +147,19 @@ function requireAdminToken(req: Request, res: Response, next: NextFunction): voi
     return;
   }
   res.status(401).json({ error: 'Unauthorized: valid ADMIN_API_TOKEN Bearer token required.' });
+}
+
+const refreshWindows = new Map<string, number>();
+function refreshRateLimiter(req: Request, res: Response, next: NextFunction): void {
+  const key = req.ip || 'unknown';
+  const now = Date.now();
+  const previous = refreshWindows.get(key) || 0;
+  if (now - previous < 120_000) {
+    res.status(429).json({ error: 'A data refresh was requested recently. Please wait two minutes.' });
+    return;
+  }
+  refreshWindows.set(key, now);
+  next();
 }
 
 const OPENAPI_SPEC = {
@@ -237,6 +249,8 @@ function sanitizeAnalystPrompt(question: string): string {
 
 async function createServer() {
   const app = express();
+  // Render terminates TLS at its proxy; trust its forwarding headers for per-client rate limits.
+  app.set('trust proxy', 1);
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -247,7 +261,7 @@ async function createServer() {
       res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       if (req.method === 'OPTIONS') { res.sendStatus(204); return; }
     }
     next();
@@ -284,7 +298,7 @@ async function createServer() {
     }
   });
 
-  app.post('/api/v1/data/refresh', requireAdminToken, async (req, res) => {
+  app.post('/api/v1/data/refresh', refreshRateLimiter, async (req, res) => {
     try {
       const rawProvider = req.body?.provider;
       let provider: string | undefined;
