@@ -67,6 +67,12 @@ npm start
 
 ---
 
+## Data Freshness & Truth Commitments
+
+- Full provider synchronization runs at service startup when the last successful sync is older than six hours, and repeats every six hours while the service remains running.
+- Lightweight live scoreboard polling updates active scores and clocks; it is not counted as a full fixtures/standings refresh.
+- The API reports `stale` when the full provider sync is older than six hours, even if the previous provider record was marked `fresh`.
+
 ## Truth & Calibration Commitments
 
 - Probabilities strictly sum to `1.0000` across `1X2` (`prob_home + prob_draw + prob_away`) and `1.0000` across `Over/Under 2.5`.
