@@ -210,6 +210,27 @@ const ALLOWED_STATUSES = new Set(['ALL', 'SCHEDULED', 'LIVE', 'FINISHED', 'POSTP
 
 let refreshInFlight: Promise<unknown> | null = null;
 
+const PROVIDER_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000;
+function startScheduledProviderRefresh(): void {
+  const timer = setInterval(() => {
+    if (refreshInFlight) return;
+    refreshInFlight = pyBridge
+      .call('data_refresh')
+      .then((result) => {
+        cache.clear();
+        console.info('[provider] scheduled full sync completed');
+        return result;
+      })
+      .catch((err: Error) => {
+        console.error('[provider] scheduled full sync failed:', err.message);
+      })
+      .finally(() => {
+        refreshInFlight = null;
+      });
+  }, PROVIDER_REFRESH_INTERVAL_MS);
+  timer.unref();
+}
+
 function parseStrictInt(raw: unknown, name: string, min: number, max: number): number | undefined {
   if (raw === undefined || raw === null || raw === '') return undefined;
   const s = String(raw).trim();
@@ -660,8 +681,9 @@ async function createServer() {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`EPL Tactical Intelligence server running at http://localhost:${PORT}`);
-    // Pre-warm Python engine bridge asynchronously
+    // Pre-warm Python engine bridge asynchronously; stale full feeds are refreshed by worker startup.
     pyBridge.call('data_status').catch((e) => console.error('Initial Python warm-up error:', e));
+    startScheduledProviderRefresh();
   });
 }
 
