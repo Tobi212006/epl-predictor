@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 
 from backend.model_engine import (
     fit_team_strengths,
@@ -12,6 +13,7 @@ from backend.repository import (
     compute_manager_clash,
     ensure_initialized,
     get_connection,
+    get_data_status,
     get_manager_tactics,
     simulate_what_if,
 )
@@ -34,6 +36,17 @@ class EngineTestSuite(unittest.TestCase):
             os.environ.pop("DATA_PROVIDER", None)
         else:
             os.environ["DATA_PROVIDER"] = self._prev_provider
+
+    def test_old_live_provider_sync_is_reported_stale(self):
+        old_sync = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+        self.conn.execute(
+            "UPDATE provider_syncs SET is_demo = 0, status = 'fresh', completed_at = ?",
+            (old_sync,),
+        )
+        self.conn.commit()
+
+        status = get_data_status(self.conn)
+        self.assertEqual(status["status"], "stale")
 
     def test_probability_normalization_and_top_scorelines(self):
         rows = self.conn.execute("SELECT id FROM teams").fetchall()
