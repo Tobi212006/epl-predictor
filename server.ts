@@ -127,16 +127,52 @@ function setCached(key: string, data: unknown, ttlMs = 30000): void {
 
 function requireAdminToken(req: Request, res: Response, next: NextFunction): void {
   const configured = process.env.ADMIN_API_TOKEN?.trim();
+
+  // Tactical snapshot writes are privileged content changes. Never expose
+  // them in production when the server-side token is missing.
   if (!configured) {
+    if (IS_PROD) {
+      res.status(503).json({
+        error: 'Tactical snapshot editing is disabled: configure ADMIN_API_TOKEN on the server.',
+      });
+      return;
+    }
     next();
     return;
   }
+
   const auth = req.headers.authorization || '';
   if (auth === `Bearer ${configured}`) {
     next();
     return;
   }
   res.status(401).json({ error: 'Unauthorized: valid ADMIN_API_TOKEN Bearer token required.' });
+}
+
+const refreshWindows = new Map<string, number>();
+function refreshRateLimiter(req: Request, res: Response, next: NextFunction): void {
+  const key = req.ip || 'unknown';
+  const now = Date.now();
+  const previous = refreshWindows.get(key) || 0;
+  if (now - previous < 120_000) {
+    res.status(429).json({ error: 'A data refresh was requested recently. Please wait two minutes.' });
+    return;
+  }
+  refreshWindows.set(key, now);
+  next();
+}
+
+const liveTickWindows = new Map<string, number>();
+function liveTickRateLimiter(req: Request, res: Response, next: NextFunction): void {
+  const key = req.ip || 'unknown';
+  const now = Date.now();
+  const previous = liveTickWindows.get(key) || 0;
+  if (now - previous < 15_000) {
+    res.status(429).json({ error: 'Live score polling is limited to one request every 15 seconds.' });
+    return;
+  }
+  liveTickWindows.set(key, now);
+  next();
 }
 
 const OPENAPI_SPEC = {
@@ -226,6 +262,8 @@ function sanitizeAnalystPrompt(question: string): string {
 
 async function createServer() {
   const app = express();
+  // Render terminates TLS at its proxy; trust its forwarding headers for per-client rate limits.
+  app.set('trust proxy', 1);
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -236,7 +274,7 @@ async function createServer() {
       res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       if (req.method === 'OPTIONS') { res.sendStatus(204); return; }
     }
     next();
@@ -273,7 +311,7 @@ async function createServer() {
     }
   });
 
-  app.post('/api/v1/data/refresh', requireAdminToken, async (req, res) => {
+  app.post('/api/v1/data/refresh', refreshRateLimiter, async (req, res) => {
     try {
       const rawProvider = req.body?.provider;
       let provider: string | undefined;
@@ -296,7 +334,7 @@ async function createServer() {
     }
   });
 
-  app.post('/api/v1/data/live-tick', async (_req, res) => {
+  app.post('/api/v1/data/live-tick', liveTickRateLimiter, async (_req, res) => {
     try {
       const data = await pyBridge.call('live_tick');
       cache.clear();
