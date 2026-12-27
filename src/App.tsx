@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
@@ -6,21 +6,22 @@ import { AppPreferencesProvider } from './lib/quality';
 import { AppShell } from './components/layout/AppShell';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { ToastProvider } from './components/common/ToastProvider';
-import { OverviewPage } from './pages/OverviewPage';
-import { FixturesPage } from './pages/FixturesPage';
-import { MatchCenterPage } from './pages/MatchCenterPage';
-import { TacticalLabPage } from './pages/TacticalLabPage';
-import { ManagerDNAPage } from './pages/ManagerDNAPage';
-import { ManagerClashPage } from './pages/ManagerClashPage';
-import { MatchFlowPage } from './pages/MatchFlowPage';
-import { WhatIfLabPage } from './pages/WhatIfLabPage';
-import { MethodologyPage } from './pages/MethodologyPage';
-import { IntelligencePage } from './pages/IntelligencePage';
-import { PlayersPage } from './pages/PlayersPage';
-import { SeasonSimulatorPage } from './pages/SeasonSimulatorPage';
-import { HistoricalAnalysisPage } from './pages/HistoricalAnalysisPage';
-import { AnalystPage } from './pages/AnalystPage';
-import { SettingsPage } from './pages/SettingsPage';
+// Route-level lazy loading keeps specialist workspaces out of the initial bundle.
+const OverviewPage = lazy(() => import('./pages/OverviewPage').then((m) => ({ default: m.OverviewPage })));
+const FixturesPage = lazy(() => import('./pages/FixturesPage').then((m) => ({ default: m.FixturesPage })));
+const MatchCenterPage = lazy(() => import('./pages/MatchCenterPage').then((m) => ({ default: m.MatchCenterPage })));
+const TacticalLabPage = lazy(() => import('./pages/TacticalLabPage').then((m) => ({ default: m.TacticalLabPage })));
+const ManagerDNAPage = lazy(() => import('./pages/ManagerDNAPage').then((m) => ({ default: m.ManagerDNAPage })));
+const ManagerClashPage = lazy(() => import('./pages/ManagerClashPage').then((m) => ({ default: m.ManagerClashPage })));
+const MatchFlowPage = lazy(() => import('./pages/MatchFlowPage').then((m) => ({ default: m.MatchFlowPage })));
+const WhatIfLabPage = lazy(() => import('./pages/WhatIfLabPage').then((m) => ({ default: m.WhatIfLabPage })));
+const MethodologyPage = lazy(() => import('./pages/MethodologyPage').then((m) => ({ default: m.MethodologyPage })));
+const IntelligencePage = lazy(() => import('./pages/IntelligencePage').then((m) => ({ default: m.IntelligencePage })));
+const PlayersPage = lazy(() => import('./pages/PlayersPage').then((m) => ({ default: m.PlayersPage })));
+const SeasonSimulatorPage = lazy(() => import('./pages/SeasonSimulatorPage').then((m) => ({ default: m.SeasonSimulatorPage })));
+const HistoricalAnalysisPage = lazy(() => import('./pages/HistoricalAnalysisPage').then((m) => ({ default: m.HistoricalAnalysisPage })));
+const AnalystPage = lazy(() => import('./pages/AnalystPage').then((m) => ({ default: m.AnalystPage })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -43,6 +44,7 @@ const AnimatedRoutes: React.FC = () => {
         exit={{ opacity: 0, y: -6 }}
         transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
       >
+        <Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center" role="status" aria-live="polite"><span className="font-mono text-xs tracking-[0.16em] text-[#94A3B8]">LOADING WORKSPACE…</span></div>}>
         <Routes location={location}>
           <Route path="/" element={<OverviewPage />} />
           <Route path="/match-center" element={<MatchCenterPage />} />
@@ -66,6 +68,7 @@ const AnimatedRoutes: React.FC = () => {
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </motion.div>
     </AnimatePresence>
   );
