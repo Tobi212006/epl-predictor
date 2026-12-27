@@ -1,63 +1,119 @@
-# DESIGN.md — EPL Tactical Intelligence Visual & Spatial Specification
+# DESIGN.md — PITCH//IQ Visual & Interaction Specification
 
-**Product:** EPL Tactical Intelligence — *Read the game. Model the outcome.*
-**Season:** 2026–27 English Premier League
+**Product:** PITCH//IQ — *Football. Decoded.*
+**Category:** EPL football analytics, match modelling and tactical intelligence
+**Season context:** 2026–27 English Premier League
+
+This document describes the implemented interface. `src/index.css` is the source of truth for design tokens; do not introduce a competing palette or typography system.
 
 ---
 
-## 1. Visual Identity & Color Constitution
+## 1. Visual identity — Midnight Stadium
 
-The application unifies every page, chart, 3D stage, and card under the official **Premier League Floodlit Royal Purple** visual language:
+The product uses a dark, floodlit analytics aesthetic. Club colors are reserved for team identity and must not replace the global product palette.
 
 | Token | Hex | Usage |
 | :--- | :--- | :--- |
-| `--color-canvas` | `#12061E` / `#0E081C` | Primary page canvas and 3D WebGL stage fog/apron |
-| `--color-pl-purple` | `#37003C` | Header surfaces, active navigation highlights, battle banners, primary brand accents |
-| `--color-surface` | `#1A1230` / `#1A0524` | Elevated cards, inspector overlays, table containers |
-| `--color-elevated` | `#261644` | Hover states, active chapter selections, modal backdrops |
-| `--color-lime-accent` | `#00FF85` | Electric Mint — primary CTAs, selection rings, focus outlines, rest-defense vectors |
-| `--color-cyan-home` | `#04F5FF` | Home club indicators, progressive passing arcs, half-space zones |
-| `--color-orange-away` | `#FF2882` | Away club indicators, pressing trap triggers, unavailable player warnings |
-| `--color-pitch` | `#165442` / `#1A5E4B` | Mowed pitch turf stripes (both 3D WebGL canvas and 2D SVG Analyst Pitch) |
-| `--color-pitch-line` | `#8CE0B8` / `#9AEAC4` | Pitch boundary & box line markings |
-| `--color-ink` | `#F8FAFC` | Primary high-contrast body and display text |
-| `--color-muted` | `#C9BBE0` | Lavender-slate secondary copy and telemetry labels |
+| Canvas | `#080D16` | Main page background |
+| Inset | `#0F1A2B` | Nested panels and input wells |
+| Surface | `#15243A` | Cards and elevated surfaces |
+| Border | `#253650` | Dividers and subtle outlines |
+| Volt | `#C6FF38` | Primary actions, active states and focus |
+| Cyan | `#00D9FF` | Analytics, secondary emphasis and home-side accents |
+| Ink | `#F4F7FA` | Primary text |
+| Muted | `#94A3B8` | Secondary text and metadata |
+| Pitch | `#134E3A` | Tactical pitch surface |
+| Pitch line | `#8EE5B8` | Pitch markings |
 
-### Accessibility & Contrast Rules
-- **Always-on Premium Experience:** There is **no** `auto | cinematic | lite` toggle; 3D WebGL (`TacticalTheatre3D`) renders automatically whenever WebGL is available, falling back seamlessly to `PitchFallback2D` only if WebGL fails/context is lost or inside 2D pointer-drag node editing.
-- **Native Cursor:** Standard crisp OS pointer (`cursor: pointer` / `grab`) with zero custom floating cursor overlays.
-- **Focus & Numbers:** `:focus-visible` renders a `2px solid #00FF85` outline; all scores, probabilities, xG projections, and standings rows enforce `font-variant-numeric: tabular-nums`.
+### Typography
 
----
-
-## 2. Typography Hierarchy
-
-| Role | Font Family | Characteristics |
+| Role | Font | Usage |
 | :--- | :--- | :--- |
-| **Display / Hero** | `Urbanist` / `Outfit` | Tight tracking (`-0.025em`), bold weight (`700–800`), frosted gradient-clipped hero headlines |
-| **Editorial** | `Newsreader` / `Gilda Display` | High-contrast serif for fixture matchups, dossier titles, and section headlines |
-| **Body & UI** | `DM Sans` | Clean sans-serif for tactical analysis paragraphs, form notes, and tooltips |
-| **Telemetry / Code** | `JetBrains Mono` | Monospace for matchweek tags, shirt numbers, live clocks, xG, and scoreline matrices |
+| Display | Barlow Condensed | Headlines, matchday moments and score emphasis |
+| Interface | Manrope | Body copy, navigation, labels and controls |
+| Telemetry | JetBrains Mono | Scores, probabilities, timestamps and numeric data |
+
+### Interaction and accessibility
+
+- Preserve visible keyboard focus using the volt focus outline.
+- Use tabular numerals for scores, probabilities, rankings and financial-like numeric readouts.
+- Respect `prefers-reduced-motion`; no essential information may depend on animation.
+- Maintain readable contrast on all dark surfaces.
+- Provide loading, empty, error and stale-data states for data-driven views.
+- Do not use color alone to distinguish home/away, live/demo, success/warning or prediction confidence.
+- Keep controls touch-friendly and usable at narrow mobile widths.
 
 ---
 
-## 3. Core Football Components
+## 2. Product experience principles
 
-1. **`ClubKitBadge` (`/src/components/common/FootballMotifs.tsx`)**:
-   - Bespoke SVG jersey silhouettes for all 20 Premier League 2026–27 clubs supporting authentic kit patterns (`stripes`, `hoops`, `sash`, `halves`, `collar`, `vneck`, `solid`) plus automatic away-kit clash inversion via `areKitColorsClose()`.
-2. **`StadiumBattleBanner` (`/src/components/common/StadiumBattleBanner.tsx`)**:
-   - Full-width Home vs Away stadium matchup banner featuring floodlit radial club glow, authentic `ClubKitBadge` kits, manager & formation metadata, live/finished scorelines, and expected goals readout.
-3. **`CinematicStadiumHero` (`/src/components/hero/CinematicStadiumHero.tsx`)**:
-   - Three-slide full-bleed stadium showcase with soft right-to-left misty gradient wipes, concentric orbital slide rings, and an instant Home/Away matchup predictor bar bound to real Python Poisson + Dixon–Coles calibration metadata (`dataStatus`).
-4. **`MatchdayShelf3D` (`/src/components/shelf/MatchdayShelf3D.tsx`)**:
-   - 3D CSS `preserve-3d` turning-spine matchday shelf (`3×N` wrapped cuboids) with WAAPI clip-path expansion and SVG fractal turbulence ink-blot poster reveal into the full-screen Matchday Tactical Dossier.
-5. **`TacticalTheatreStage` (`/src/components/pitch/TacticalTheatreStage.tsx`)**:
-   - Synchronized 5-phase formation engine (`base`, `in_possession`, `out_of_possession`, `attack_transition`, `defensive_transition`) supporting 3D sculpted jersey tokens (`TacticalTheatre3D`) and direct-manipulation 2D node editing (`PitchFallback2D`).
+1. **Evidence before decoration:** every displayed football statistic must have a source or be explicitly identified as a model estimate or simulation.
+2. **Live is not simulated:** observed match events, model predictions and conceptual animations must remain visually distinct.
+3. **Decision clarity:** put fixture, competition, kickoff, status and data freshness before secondary decoration.
+4. **Explainability:** show model inputs, uncertainty, sample size and limitations where the user is making an interpretation.
+5. **Progressive disclosure:** advanced tactical and model detail should not overwhelm the match overview.
+6. **Responsive first:** preserve essential match and prediction workflows on phones; 3D is an enhancement, never a requirement.
 
 ---
 
-## 4. Quantitative & Tactical Honesty Rules
+## 3. Core experience areas
 
-- **Real Live EPL Data:** Connects to ESPN's public 2026–27 Premier League API (`eng.1/standings`, `scoreboard`, `teams/{id}/schedule`, and `summary?event={id}` boxscores) with optional `football-data.org` v4 integration.
-- **No Fabricated xG:** When an external feed omits xG, `xg` remains `NULL` in SQLite, `xg_mode` reports `goals_based_fallback`, and recent form panels display real observed match telemetry (shots & possession) or `"Goals only"`.
-- **What-If Gating:** Schematic formation tweaks return `tactical_only` with baseline probabilities unchanged; only validated squad availability or venue reversals recompute numeric probabilities.
+- **Command Center:** stadium-led overview, matchweek fixtures, standings and quick access to analysis.
+- **Fixtures / Predictions:** filterable schedule and head-to-head prediction calculator.
+- **Match Center:** outcome probabilities, expected goals, scoreline distribution, observed boxscore and tactical context.
+- **Tactical Lab:** interactive formation and phase workspace with clear distinction between tactical hypotheses and validated probability changes.
+- **Match Arena / Match Flow:** deterministic conceptual simulation, visibly labelled as a simulation rather than live tracking.
+- **Club Intelligence:** club profiles, home/away splits, manager and roster context.
+- **Player Analytics:** squad and player information with provider and update context.
+- **Season Simulator:** seeded Monte Carlo projections with run count and seed visible.
+- **Historical Analysis:** completed-match analysis only; never present scheduled fixtures as historical results.
+- **AI Analyst:** server-side assistant grounded in available database context; disclose unavailable context and provider status.
+- **Model Performance:** walk-forward evaluation, baseline comparisons, calibration and limitations.
+- **Settings & Feed:** data provider status, refresh controls, graphics preferences and clear setup guidance.
+
+---
+
+## 4. Football data and visual truth
+
+Every data-driven surface must communicate one of these states:
+
+| State | Meaning | Presentation |
+| :--- | :--- | :--- |
+| Live / observed | Retrieved from a live or official match feed | Show provider and last update |
+| Historical / observed | Completed result or provider-reported statistic | Show match date and source |
+| Model estimate | Computed by the Poisson / Dixon–Coles / Elo model | Label as prediction or estimate |
+| Simulation | Generated by seeded match or season simulation | Show simulation label, seed and run count |
+| Demo | Synthetic seed data used for demonstration | Persistent, unambiguous Demo label |
+| Unavailable | Source does not provide the requested field | Show unavailable; never fabricate a value |
+| Stale | Data exists but is older than the expected refresh interval | Show last successful update and stale warning |
+
+### Quantitative honesty
+
+- Do not invent xG, player tracking, pass coordinates, injuries, lineups or live events.
+- When xG is absent, retain the documented goals-based fallback label.
+- Probabilities must be normalized and displayed as probabilities, not certainties.
+- Tactical edits without validated model inputs must not silently change numeric match probabilities.
+- Simulated match sequences must not be described as actual live match telemetry.
+
+---
+
+## 5. Motion and rendering
+
+- Motion should communicate hierarchy, transitions or spatial relationships, not merely decorate the screen.
+- Preserve the existing Three.js / React Three Fiber stadium and pitch experiences.
+- Keep a functional 2D fallback for WebGL failure, low-capability devices and direct manipulation.
+- Avoid blocking navigation or data access while 3D assets initialize.
+- Use restrained transitions and avoid layout shifts during loading.
+- Ensure reduced-motion preferences disable nonessential motion.
+
+---
+
+## 6. Change-control rules for coding agents
+
+- Read the existing implementation before changing this specification.
+- Treat `src/index.css` and implemented components as the current visual source of truth.
+- Do not reintroduce the retired purple palette or unsupported typography tokens.
+- Preserve existing routes, football workflows and club-specific visual identity.
+- Do not remove the 3D pitch, team selection, statistical prediction engine or simulation features as a shortcut.
+- Any new visual feature must include responsive, keyboard, reduced-motion, loading and error-state behavior.
+- Update this document when the implemented design system changes.
