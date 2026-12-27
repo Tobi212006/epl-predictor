@@ -211,22 +211,41 @@ def get_data_status(conn: sqlite3.Connection) -> Dict[str, Any]:
         "error_message": None,
     }
     is_espn = "ESPN" in (sync_dict.get("provider") or "")
+    last_synced_at = sync_dict.get("completed_at")
+    sync_age_seconds: Optional[int] = None
+    reported_status = str(sync_dict.get("status") or "unknown")
+    if last_synced_at:
+        try:
+            synced_dt = datetime.fromisoformat(str(last_synced_at).replace("Z", "+00:00"))
+            if synced_dt.tzinfo is None:
+                synced_dt = synced_dt.replace(tzinfo=timezone.utc)
+            sync_age_seconds = max(0, int((datetime.now(timezone.utc) - synced_dt).total_seconds()))
+            # A previously successful provider sync is not "fresh" forever.
+            # Keep demo/error states intact and surface old live data honestly.
+            if not sync_dict.get("is_demo") and reported_status == "fresh" and sync_age_seconds > 6 * 60 * 60:
+                reported_status = "stale"
+        except (TypeError, ValueError, OverflowError):
+            reported_status = "unknown"
+
     hint = (
-        "Running in explicitly labeled synthetic Demo Mode. Click Refresh to sync live 2026-27 ESPN Premier League fixtures."
+        "Running in explicitly labeled synthetic Demo Mode. Refresh to sync live 2026-27 ESPN Premier League fixtures."
         if sync_dict["is_demo"]
         else (
-            "Connected to live ESPN 2026-27 EPL API (scores, standings & match stats). Official xG is absent, so Python runs honest goals-based Poisson + Dixon-Coles fallback."
+            "Live ESPN 2026-27 EPL feed. Official xG is absent, so predictions use the documented goals-based Poisson + Dixon-Coles fallback."
             if is_espn
             else "Connected to live football-data.org v4 feed (goals-based Poisson fallback active)."
         )
     )
+    if reported_status == "stale":
+        hint += " Data is older than six hours; a refresh is required."
     return {
         "season": dict(season) if season else {"id": SEASON_ID, "label": "2026–27 Premier League"},
         "provider": sync_dict["provider"],
-        "status": sync_dict["status"],
+        "status": reported_status,
+        "last_sync_age_seconds": sync_age_seconds,
         "is_demo": bool(sync_dict["is_demo"]),
         "xg_available": bool(sync_dict["xg_available"]),
-        "last_synced_at": sync_dict["completed_at"],
+        "last_synced_at": last_synced_at,
         "error_message": sync_dict.get("error_message"),
         "fixtures_total": fixtures_count,
         "fixtures_finished": finished_count,

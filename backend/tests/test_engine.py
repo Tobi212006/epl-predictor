@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 
 from backend.model_engine import (
     fit_team_strengths,
@@ -12,6 +13,7 @@ from backend.repository import (
     compute_manager_clash,
     ensure_initialized,
     get_connection,
+    get_data_status,
     get_manager_tactics,
     simulate_what_if,
 )
@@ -34,6 +36,24 @@ class EngineTestSuite(unittest.TestCase):
             os.environ.pop("DATA_PROVIDER", None)
         else:
             os.environ["DATA_PROVIDER"] = self._prev_provider
+
+    def test_old_successful_provider_sync_is_reported_stale(self):
+        old_time = (datetime.now(timezone.utc) - timedelta(hours=7)).isoformat()
+        # Remove the synthetic initialization row so the live sync is
+        # unambiguously the latest provider record.
+        self.conn.execute("DELETE FROM provider_syncs")
+        self.conn.execute(
+            """INSERT INTO provider_syncs
+            (id, provider, season_id, status, records_synced, xg_available, error_message, started_at, completed_at, is_demo)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            ("test-old-live-sync", "ESPN Live EPL API (eng.1)", "2026-27", "fresh", 380, 0, None, old_time, old_time, 0),
+        )
+        self.conn.commit()
+
+        status = get_data_status(self.conn)
+        self.assertEqual(status["status"], "stale")
+        self.assertGreater(status["last_sync_age_seconds"], 6 * 60 * 60)
+        self.assertFalse(status["is_demo"])
 
     def test_probability_normalization_and_top_scorelines(self):
         rows = self.conn.execute("SELECT id FROM teams").fetchall()

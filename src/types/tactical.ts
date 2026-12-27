@@ -70,6 +70,7 @@ export interface DataStatus {
   is_demo: boolean;
   xg_available: boolean;
   last_synced_at: string;
+  last_sync_age_seconds?: number | null;
   error_message?: string | null;
   fixtures_total: number;
   fixtures_finished: number;

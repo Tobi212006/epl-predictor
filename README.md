@@ -52,6 +52,9 @@ npm start
 - `DATA_PROVIDER`: `"auto"` (default, prioritizes live `espn-live` feed), `"espn"`, `"football-data"`, or `"demo"`.
 - `FOOTBALL_DATA_API_KEY`: Optional token from [football-data.org](https://www.football-data.org/) for `DATA_PROVIDER="football-data"`.
 - `DATABASE_PATH`: Path to SQLite database file (default `./data/epl_tactical.db`).
+
+- **Automatic data freshness**: the API checks provider age at startup, refreshes missing/stale data, performs a full provider sync every six hours while awake, and polls the lightweight live scoreboard every five minutes. A successful sync older than six hours is reported as `stale`, not `fresh`.
+
 - `ADMIN_API_TOKEN`: Server-only bearer token for tactical snapshot edits. Required to enable snapshot writes in production; if missing, writes fail closed with HTTP 503. Manual provider refresh is separately rate-limited to one request per client every two minutes.
 
 ---

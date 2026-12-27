@@ -51,17 +51,24 @@ export const DataFreshnessStrip: React.FC<DataFreshnessStripProps> = ({
       })
     : 'Unknown';
 
-  const stateColor = status.is_demo
+  const stateColor = status.is_demo || status.status === 'stale'
     ? 'text-[#F59E0B]'
     : status.status === 'error'
     ? 'text-[#EF4444]'
     : 'text-[#C6FF38]';
+  const providerLabel = status.is_demo
+    ? 'Synthetic Demo Mode'
+    : status.status === 'stale'
+    ? 'Stale Provider Feed'
+    : status.status === 'error'
+    ? 'Provider Feed Error'
+    : 'Live Provider Feed';
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#253650] pb-3 text-xs text-[#94A3B8] tabular-nums">
       <div className="flex flex-wrap items-center gap-2">
         <span className={`font-semibold ${stateColor}`}>
-          {status.is_demo ? 'Synthetic Demo Mode' : 'Live Provider Feed'}
+          {providerLabel}
         </span>
         <span aria-hidden="true">·</span>
         <span>{status.season.label}</span>
@@ -71,6 +78,7 @@ export const DataFreshnessStrip: React.FC<DataFreshnessStripProps> = ({
         <span>{status.xg_available ? 'xG available' : 'Goals-based fallback (xG absent)'}</span>
         <span aria-hidden="true">·</span>
         <span>Updated {formattedTime}</span>
+        {status.status === 'stale' && <span className="font-semibold text-[#F59E0B]">Refresh required</span>}
       </div>
 
       {onRefresh && (

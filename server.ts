@@ -209,6 +209,25 @@ const ALLOWED_PROVIDERS = new Set(['auto', 'espn', 'football-data', 'demo']);
 const ALLOWED_STATUSES = new Set(['ALL', 'SCHEDULED', 'LIVE', 'FINISHED', 'POSTPONED']);
 
 let refreshInFlight: Promise<unknown> | null = null;
+let scheduledTickInFlight = false;
+
+function refreshProviderData(trigger: string): Promise<unknown> {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = pyBridge.call('data_refresh')
+    .then((data) => {
+      cache.clear();
+      console.log(`Provider data refresh completed (${trigger}).`);
+      return data;
+    })
+    .catch((err) => {
+      console.error(`Provider data refresh failed (${trigger}):`, err);
+      throw err;
+    })
+    .finally(() => {
+      refreshInFlight = null;
+    });
+  return refreshInFlight;
+}
 
 function parseStrictInt(raw: unknown, name: string, min: number, max: number): number | undefined {
   if (raw === undefined || raw === null || raw === '') return undefined;
@@ -660,8 +679,38 @@ async function createServer() {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`EPL Tactical Intelligence server running at http://localhost:${PORT}`);
-    // Pre-warm Python engine bridge asynchronously
-    pyBridge.call('data_status').catch((e) => console.error('Initial Python warm-up error:', e));
+
+    // Refresh old or uninitialized provider data after the API is ready.
+    // This is important on ephemeral hosts where a restart may restore an older
+    // seed database. The public Settings refresh endpoint shares this in-flight job.
+    pyBridge.call('data_status')
+      .then((rawStatus) => {
+        const status = rawStatus as { status?: string; last_sync_age_seconds?: number };
+        const age = status.last_sync_age_seconds;
+        const needsRefresh = status.status !== 'fresh' || typeof age !== 'number' || age > 6 * 60 * 60;
+        if (needsRefresh) return refreshProviderData('startup');
+        console.log('Provider data is within the six-hour freshness window.');
+        return undefined;
+      })
+      .catch((e) => console.error('Initial provider status/refresh error:', e));
+
+    // Keep the provider dataset current while the service is awake.
+    setInterval(() => {
+      void refreshProviderData('scheduled').catch(() => undefined);
+    }, 6 * 60 * 60 * 1000);
+
+    // Lightweight scoreboard polling updates observed live clocks and scores;
+    // it does not invent match events or player-tracking data.
+    setInterval(() => {
+      if (scheduledTickInFlight) return;
+      scheduledTickInFlight = true;
+      void pyBridge.call('live_tick')
+        .then(() => cache.clear())
+        .catch((e) => console.error('Scheduled live scoreboard tick failed:', e))
+        .finally(() => {
+          scheduledTickInFlight = false;
+        });
+    }, 5 * 60 * 1000);
   });
 }
 
