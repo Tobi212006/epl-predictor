@@ -22,7 +22,14 @@ This application enforces strict provenance transparency so users always know wh
 
 ---
 
-## 2. Deterministic Simulations vs. Observed Data
+## 2. Provider Freshness Policy
+
+- A full provider sync is considered stale after six hours.
+- The service performs a full sync on startup when the latest sync is missing, failed, or older than six hours, then schedules another full sync every six hours while running.
+- The lightweight scoreboard tick is a separate operation for live clocks and scores; it does not reset the full-sync freshness timestamp.
+- If a full sync fails, the API reports the provider error and preserves the last available fixture data rather than claiming it is fresh.
+
+## 3. Deterministic Simulations vs. Observed Data
 
 - **3D Match Arena (`src/engine/matchSimulator.ts`)**: Uses `Mulberry32` seeded PRNG + fixture expected goals to animate plausible tactical sequences. Explicitly badged as **Conceptual Tactical Simulation** (never live match telemetry).
 - **Season Monte Carlo (`src/engine/seasonMonteCarlo.ts`)**: Projects remaining unplayed fixtures using calibrated SQLite team parameters and reports simulation count (`N`) and seed.
