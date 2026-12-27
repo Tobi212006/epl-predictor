@@ -40,10 +40,10 @@ class EngineTestSuite(unittest.TestCase):
     def test_old_successful_provider_sync_is_reported_stale(self):
         old_time = (datetime.now(timezone.utc) - timedelta(hours=7)).isoformat()
         self.conn.execute(
-            """UPDATE provider_syncs
-            SET provider = ?, status = ?, xg_available = 0, error_message = NULL,
-                started_at = ?, completed_at = ?, is_demo = 0""",
-            ("ESPN Live EPL API (eng.1)", "fresh", old_time, old_time),
+            """INSERT INTO provider_syncs
+            (id, provider, season_id, status, records_synced, xg_available, error_message, started_at, completed_at, is_demo)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            ("test-old-live-sync", "ESPN Live EPL API (eng.1)", "2026-27", "fresh", 380, 0, None, old_time, old_time, 0),
         )
         self.conn.commit()
 
