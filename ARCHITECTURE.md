@@ -43,4 +43,5 @@ Python Worker (backend/worker.py)
 ## Security & Hardening
 
 - **Server-Side Secrets**: `GEMINI_API_KEY`, `FOOTBALL_DATA_API_KEY`, and `ADMIN_API_TOKEN` live exclusively in `server.ts` `process.env` — zero client exposure or browser API key UI.
+- **Fail-Closed Admin Mutations**: In production, snapshot writes and manual provider refresh return HTTP 503 when `ADMIN_API_TOKEN` is not configured; an incorrect or missing bearer token returns HTTP 401. Local development may run without the token.
 - **Validation & Rate Limiting**: Express enforces `180 req/min` per-IP sliding-window rate limits on `/api/*`, `X-Content-Type-Options: nosniff`, strict integer bounds (`parseStrictInt`), Zod schema validation (`TeamPairSchema`, `AnalystChatRequestSchema`), and sanitized analyst prompts.
