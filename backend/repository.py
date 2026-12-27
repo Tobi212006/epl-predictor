@@ -30,6 +30,27 @@ from backend.seed_data import SEASON_ID, seed_demo_database
 SCHEMA_PATH = Path(__file__).parent / "schema.sql"
 
 
+def _is_provider_sync_stale(
+    completed_at: Optional[str],
+    max_age_hours: float = 6.0,
+    now: Optional[datetime] = None,
+) -> bool:
+    """Treat missing, invalid, or older-than-threshold provider syncs as stale."""
+    if not completed_at:
+        return True
+    try:
+        synced_at = datetime.fromisoformat(str(completed_at).replace("Z", "+00:00"))
+        if synced_at.tzinfo is None:
+            synced_at = synced_at.replace(tzinfo=timezone.utc)
+        reference = now or datetime.now(timezone.utc)
+        if reference.tzinfo is None:
+            reference = reference.replace(tzinfo=timezone.utc)
+        age_seconds = (reference.astimezone(timezone.utc) - synced_at.astimezone(timezone.utc)).total_seconds()
+        return age_seconds > max_age_hours * 60 * 60
+    except (TypeError, ValueError, OverflowError):
+        return True
+
+
 def get_connection(db_path: Optional[str] = None) -> sqlite3.Connection:
     resolved = db_path or os.environ.get("DATABASE_PATH", "./data/epl_tactical.db")
     Path(resolved).parent.mkdir(parents=True, exist_ok=True)
@@ -77,13 +98,22 @@ def ensure_initialized(conn: sqlite3.Connection) -> None:
     fx_count = conn.execute("SELECT COUNT(*) FROM fixtures").fetchone()[0]
     placeholder_players = conn.execute("SELECT COUNT(*) FROM players WHERE name LIKE '%#%'").fetchone()[0]
     mode = os.environ.get("DATA_PROVIDER", "auto").strip().lower()
-    latest_sync = conn.execute("SELECT is_demo, provider FROM provider_syncs ORDER BY completed_at DESC LIMIT 1").fetchone()
+    latest_sync = conn.execute(
+        "SELECT is_demo, provider, status, completed_at FROM provider_syncs ORDER BY completed_at DESC LIMIT 1"
+    ).fetchone()
     should_upgrade_to_live = (
         mode != "demo"
         and (latest_sync is None or bool(latest_sync["is_demo"]) or placeholder_players > 0)
     )
+    should_refresh_stale = mode != "demo" and (
+        latest_sync is None
+        or latest_sync["status"] == "error"
+        or _is_provider_sync_stale(latest_sync["completed_at"])
+    )
 
-    if count == 0 or fx_count == 0 or should_upgrade_to_live:
+    # Refresh on cold start when the full provider sync is older than six hours.
+    # Live scoreboard ticks are intentionally not treated as full fixture/standings syncs.
+    if count == 0 or fx_count == 0 or should_upgrade_to_live or should_refresh_stale:
         sync_provider_data(conn)
         train_and_cache_predictions(conn)
 
@@ -211,19 +241,32 @@ def get_data_status(conn: sqlite3.Connection) -> Dict[str, Any]:
         "error_message": None,
     }
     is_espn = "ESPN" in (sync_dict.get("provider") or "")
+    reported_status = sync_dict["status"]
+    is_stale = (
+        not bool(sync_dict["is_demo"])
+        and reported_status != "error"
+        and _is_provider_sync_stale(sync_dict.get("completed_at"))
+    )
+    if is_stale:
+        reported_status = "stale"
+
     hint = (
         "Running in explicitly labeled synthetic Demo Mode. Click Refresh to sync live 2026-27 ESPN Premier League fixtures."
         if sync_dict["is_demo"]
         else (
-            "Connected to live ESPN 2026-27 EPL API (scores, standings & match stats). Official xG is absent, so Python runs honest goals-based Poisson + Dixon-Coles fallback."
-            if is_espn
-            else "Connected to live football-data.org v4 feed (goals-based Poisson fallback active)."
+            "Provider data is older than six hours. It will refresh automatically on service startup and every six hours; check the last-sync timestamp before relying on forecasts."
+            if is_stale
+            else (
+                "Connected to live ESPN 2026-27 EPL API (scores, standings & match stats). Official xG is absent, so Python runs honest goals-based Poisson + Dixon-Coles fallback."
+                if is_espn
+                else "Connected to live football-data.org v4 feed (goals-based Poisson fallback active)."
+            )
         )
     )
     return {
         "season": dict(season) if season else {"id": SEASON_ID, "label": "2026–27 Premier League"},
         "provider": sync_dict["provider"],
-        "status": sync_dict["status"],
+        "status": reported_status,
         "is_demo": bool(sync_dict["is_demo"]),
         "xg_available": bool(sync_dict["xg_available"]),
         "last_synced_at": sync_dict["completed_at"],
