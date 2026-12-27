@@ -140,12 +140,14 @@ def _parse_espn_score(val: Any) -> Optional[int]:
         if v is None:
             return None
         try:
-            return int(float(v))
-        except (TypeError, ValueError):
+            score = float(v)
+            return int(score) if score >= 0 and score.is_integer() else None
+        except (TypeError, ValueError, OverflowError):
             return None
     try:
-        return int(float(val))
-    except (TypeError, ValueError):
+        score = float(val)
+        return int(score) if score >= 0 and score.is_integer() else None
+    except (TypeError, ValueError, OverflowError):
         return None
 
 
@@ -172,6 +174,85 @@ def _parse_espn_stats(comp_stats: List[Dict[str, Any]]) -> Dict[str, Optional[fl
             continue
     return out
 
+
+
+EXPECTED_EPL_TEAM_COUNT = 20
+EXPECTED_EPL_FIXTURE_COUNT = 380
+
+
+def _validate_espn_season_rows(
+    rows: List[Dict[str, Any]], standings_espn_team_ids: List[str]
+) -> None:
+    """Reject incomplete or inconsistent ESPN seasons before replacing local data."""
+    standings_ids = [str(team_id) for team_id in standings_espn_team_ids]
+    expected_espn_ids = set(ESPN_ID_TO_TEAM_ID)
+    if (
+        len(standings_ids) != EXPECTED_EPL_TEAM_COUNT
+        or len(set(standings_ids)) != EXPECTED_EPL_TEAM_COUNT
+        or set(standings_ids) != expected_espn_ids
+    ):
+        raise ValueError(
+            "ESPN standings club mapping mismatch: expected exactly the configured "
+            f"{EXPECTED_EPL_TEAM_COUNT} unique EPL clubs; received {len(standings_ids)}."
+        )
+
+    if len(rows) != EXPECTED_EPL_FIXTURE_COUNT:
+        raise ValueError(
+            "ESPN season schedule is incomplete: expected "
+            f"{EXPECTED_EPL_FIXTURE_COUNT} unique fixtures, received {len(rows)}."
+        )
+
+    expected_team_ids = set(ESPN_ID_TO_TEAM_ID.values())
+    fixture_ids = set()
+    appearances = {team_id: 0 for team_id in expected_team_ids}
+    home_counts = {team_id: 0 for team_id in expected_team_ids}
+    away_counts = {team_id: 0 for team_id in expected_team_ids}
+    pair_counts: Dict[Tuple[str, str], int] = {}
+    pair_home_teams: Dict[Tuple[str, str], set] = {}
+
+    for row in rows:
+        fixture_id = str(row.get("fid") or row.get("eid") or "")
+        if not fixture_id or fixture_id in fixture_ids:
+            raise ValueError("ESPN season schedule contains a missing or duplicate fixture ID.")
+        fixture_ids.add(fixture_id)
+
+        home_id, away_id = row.get("h_id"), row.get("a_id")
+        if home_id not in expected_team_ids or away_id not in expected_team_ids or home_id == away_id:
+            raise ValueError(f"ESPN fixture {fixture_id} contains an unmapped or invalid club.")
+
+        status = row.get("status")
+        if status not in {"SCHEDULED", "LIVE", "FINISHED", "POSTPONED"}:
+            raise ValueError(f"ESPN fixture {fixture_id} has an unsupported status: {status!r}.")
+        if status in {"LIVE", "FINISHED"}:
+            for field in ("hg", "ag"):
+                score = row.get(field)
+                if not isinstance(score, int) or isinstance(score, bool) or score < 0:
+                    raise ValueError(f"ESPN fixture {fixture_id} has an invalid {field} score.")
+        elif row.get("hg") is not None or row.get("ag") is not None:
+            raise ValueError(f"Unplayed ESPN fixture {fixture_id} unexpectedly contains a score.")
+
+        appearances[home_id] += 1
+        appearances[away_id] += 1
+        home_counts[home_id] += 1
+        away_counts[away_id] += 1
+        pair = tuple(sorted((home_id, away_id)))
+        pair_counts[pair] = pair_counts.get(pair, 0) + 1
+        pair_home_teams.setdefault(pair, set()).add(home_id)
+
+    for team_id in expected_team_ids:
+        if appearances[team_id] != 38 or home_counts[team_id] != 19 or away_counts[team_id] != 19:
+            raise ValueError(
+                f"ESPN schedule integrity failed for {team_id}: "
+                f"{appearances[team_id]} appearances, {home_counts[team_id]} home, "
+                f"{away_counts[team_id]} away (expected 38/19/19)."
+            )
+
+    expected_pairs = EXPECTED_EPL_TEAM_COUNT * (EXPECTED_EPL_TEAM_COUNT - 1) // 2
+    if len(pair_counts) != expected_pairs or any(
+        count != 2 or pair_home_teams.get(pair) != set(pair)
+        for pair, count in pair_counts.items()
+    ):
+        raise ValueError("ESPN schedule does not contain one home and one away fixture for every club pairing.")
 
 def _parse_espn_summary_boxscore(
     payload: Dict[str, Any], home_team_id: str, away_team_id: str
@@ -323,14 +404,26 @@ def _sync_espn_epl(conn: sqlite3.Connection, started_at: str) -> Dict[str, Any]:
 
     # 2. Fetch live standings + current scoreboard
     standings_payload = _http_get_json(ESPN_STANDINGS_URL, timeout=10)
-    entries = standings_payload.get("children", [{}])[0].get("standings", {}).get("entries", [])
-    espn_team_ids: List[str] = []
-    for entry in entries:
-        etid = str(entry.get("team", {}).get("id", ""))
-        if etid and etid in ESPN_ID_TO_TEAM_ID:
-            espn_team_ids.append(etid)
-    if len(espn_team_ids) < 18:
-        espn_team_ids = list(ESPN_ID_TO_TEAM_ID.keys())
+    entries = [
+        entry
+        for child in standings_payload.get("children", [])
+        for entry in (child.get("standings") or {}).get("entries", [])
+    ]
+    espn_team_ids = [
+        str(entry.get("team", {}).get("id", ""))
+        for entry in entries
+        if str(entry.get("team", {}).get("id", "")) in ESPN_ID_TO_TEAM_ID
+    ]
+    # Do not silently fall back to a hard-coded club list when the live
+    # standings feed changes or is only partially available.
+    if (
+        len(espn_team_ids) != EXPECTED_EPL_TEAM_COUNT
+        or len(set(espn_team_ids)) != EXPECTED_EPL_TEAM_COUNT
+        or set(espn_team_ids) != set(ESPN_ID_TO_TEAM_ID)
+    ):
+        raise ValueError(
+            "ESPN standings did not return the complete configured 2026-27 EPL club list."
+        )
 
     scoreboard_payload = _http_get_json(f"{ESPN_BASE}/scoreboard", timeout=10)
     scoreboard_events = {str(ev["id"]): ev for ev in scoreboard_payload.get("events", []) if ev.get("id")}
@@ -408,8 +501,9 @@ def _sync_espn_epl(conn: sqlite3.Connection, started_at: str) -> Dict[str, Any]:
             "a_stats": _parse_espn_stats(away_comp.get("statistics", [])),
         })
 
-    if not parsed_rows:
-        raise ValueError("ESPN public EPL feed returned 0 valid 2026-27 Premier League fixtures.")
+    # Validate the complete round-robin before any existing fixture/stat rows
+    # are deleted. A partial provider response must never become a fresh season.
+    _validate_espn_season_rows(parsed_rows, espn_team_ids)
 
     # Assign coherent matchweeks 1..38 chronologically by team appearance count
     parsed_rows.sort(key=lambda r: r["kickoff"])

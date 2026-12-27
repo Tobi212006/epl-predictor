@@ -557,3 +557,57 @@ class EngineTestSuite(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_espn_season_integrity_accepts_complete_round_robin(self):
+        from backend.providers import ESPN_ID_TO_TEAM_ID, _validate_espn_season_rows
+
+        team_ids = list(ESPN_ID_TO_TEAM_ID.values())
+        rows = []
+        for index, home_id in enumerate(team_ids):
+            for away_id in team_ids[index + 1:]:
+                rows.append({
+                    "fid": f"fixture-{len(rows) + 1}",
+                    "h_id": home_id,
+                    "a_id": away_id,
+                    "status": "SCHEDULED",
+                    "hg": None,
+                    "ag": None,
+                })
+                rows.append({
+                    "fid": f"fixture-{len(rows) + 1}",
+                    "h_id": away_id,
+                    "a_id": home_id,
+                    "status": "SCHEDULED",
+                    "hg": None,
+                    "ag": None,
+                })
+
+        _validate_espn_season_rows(rows, list(ESPN_ID_TO_TEAM_ID.keys()))
+
+    def test_espn_season_integrity_rejects_partial_schedule(self):
+        from backend.providers import ESPN_ID_TO_TEAM_ID, _validate_espn_season_rows
+
+        team_ids = list(ESPN_ID_TO_TEAM_ID.values())
+        rows = []
+        for index, home_id in enumerate(team_ids):
+            for away_id in team_ids[index + 1:]:
+                for h_id, a_id in ((home_id, away_id), (away_id, home_id)):
+                    rows.append({
+                        "fid": f"fixture-{len(rows) + 1}",
+                        "h_id": h_id,
+                        "a_id": a_id,
+                        "status": "SCHEDULED",
+                        "hg": None,
+                        "ag": None,
+                    })
+
+        with self.assertRaisesRegex(ValueError, "expected 380"):
+            _validate_espn_season_rows(rows[:-1], list(ESPN_ID_TO_TEAM_ID.keys()))
+
+    def test_espn_score_parser_rejects_fractional_and_negative_scores(self):
+        from backend.providers import _parse_espn_score
+
+        self.assertIsNone(_parse_espn_score("2.5"))
+        self.assertIsNone(_parse_espn_score("-1"))
+        self.assertEqual(_parse_espn_score("2"), 2)
+

@@ -22,6 +22,10 @@ This application enforces strict provenance transparency so users always know wh
 
 ---
 
+### Season-sync integrity safeguards
+
+Before replacing stored fixtures, the ESPN importer requires all 20 configured standings IDs and a complete 380-match double round-robin: 38 appearances per club, split into 19 home and 19 away matches, with every pairing played once at each venue. Fixture IDs must be unique, clubs must map to the configured season catalogue, and played-match scores must be valid non-negative integers. If any check fails, the sync is rejected and the previous live fixture data is retained rather than marking a partial response fresh.
+
 ## 2. Deterministic Simulations vs. Observed Data
 
 - **3D Match Arena (`src/engine/matchSimulator.ts`)**: Uses `Mulberry32` seeded PRNG + fixture expected goals to animate plausible tactical sequences. Explicitly badged as **Conceptual Tactical Simulation** (never live match telemetry).
