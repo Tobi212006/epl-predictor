@@ -39,6 +39,14 @@ class EngineTestSuite(unittest.TestCase):
 
     def test_old_successful_provider_sync_is_reported_stale(self):
         old_time = (datetime.now(timezone.utc) - timedelta(hours=7)).isoformat()
+        # Normalize any initialization row so the fixture is deterministic,
+        # then add an explicit successful live sync at the same historical time.
+        self.conn.execute(
+            """UPDATE provider_syncs
+            SET provider = ?, status = ?, xg_available = 0, error_message = NULL,
+                started_at = ?, completed_at = ?, is_demo = 0""",
+            ("ESPN Live EPL API (eng.1)", "fresh", old_time, old_time),
+        )
         self.conn.execute(
             """INSERT INTO provider_syncs
             (id, provider, season_id, status, records_synced, xg_available, error_message, started_at, completed_at, is_demo)
